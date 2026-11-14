@@ -176,7 +176,7 @@ Output directory behavior:
 - `Person threshold`, `Object threshold`, `Face threshold`, `Gaze threshold`
   - Separate thresholds for person pose tracking, non-person object tracking, face detection, and gaze in/out interpretation.
 - `Visualization mode`
-  - `both`, `point`, or `heatmap`
+  - `point` (default: the video with gaze points), `both` (also one heatmap video per person), or `heatmap`. All rendered videos keep the input's audio.
 - `Heatmap alpha`
   - Overlay strength for heatmap outputs.
 - `Gaze target radius (px)`
@@ -261,7 +261,7 @@ All gaze models and frame rates with SCRFD (the default face detector), without 
 - Head boxes from pose keypoints (`yolo-pose`) work as well as detected faces (all four within 0.011 κ) and need no extra model. Face detectors only add time; RetinaFace and MediaPipe are the slowest.
 - 10 FPS gives the same agreement as 15 FPS and as every frame, and is about 15% faster; 1 FPS keeps about 90% of it.
 - Gaze point smoothing (default 0.1 s) adds about 0.02 macro-F1 and 0.01-0.02 κ, mainly by keeping short *none* intervals intact, and cuts label switches from 56 to 36 per minute with the default settings, close to the 35 of the human annotators.
-- Rendering videos adds about 1.8 minutes per session for gaze points (`point`) and 5.5 minutes with per-person heatmaps (`both`).
+- Rendering videos adds about 1.7 minutes per session for gaze points (`point`) and 5.3 minutes with per-person heatmaps (`both`).
 - Agreement is much higher for the person facing the camera than for people seen from the side. With the default settings:
 
 | Participant | Cohen's κ | Macro-F1 |
@@ -447,22 +447,22 @@ eagle = EAGLE()
 eagle.preprocess(
     input_path="input.mp4",
     output_dir="output_dir",
-    person_target_fps=15,
-    object_target_fps=15,
-    face_target_fps=15,
-    gaze_target_fps=15,
-    head_pose_target_fps=15,
+    person_target_fps=10,
+    object_target_fps=10,
+    face_target_fps=10,
+    gaze_target_fps=10,
+    head_pose_target_fps=10,
     person_det_thresh=0.5,
     object_det_thresh=0.5,
     face_det_thresh=0.5,
     gaze_det_thresh=0.5,
     person_detection_backend="yolo26x-pose",
     object_detection_backend="yolo26x",
-    face_detection_backend="retinaface",
+    face_detection_backend="scrfd",
     gaze_detection_backend="page_vitb",
     head_pose_detection_backend="gat",
     device="cpu",
-    visualization_mode="both",
+    visualization_mode="point",
     person_part_min_conf=0.0,
     person_max_switch_gap=15,
 )

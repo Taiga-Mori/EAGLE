@@ -825,7 +825,7 @@ def main() -> None:
                     "Head pose detection backend",
                     options=head_pose_detection_options,
                     index=head_pose_detection_options.index(saved_head_pose_detection_backend),
-                    help="L2CS-Net is the default; MobileOne is available for compatibility.",
+                    help="GaT is the default and also works for faces seen from the side or from behind; L2CS-Net and MobileOne use the face crop.",
                 )
                 gaze_det_thresh = float(
                     st.slider("Gaze threshold", 0.0, 1.0, gaze_det_thresh, 0.05)
@@ -848,8 +848,8 @@ def main() -> None:
                 )
                 visualization_mode = st.selectbox(
                     "Visualization mode",
-                    options=["both", "point", "heatmap"],
-                    index=["both", "point", "heatmap"].index(st.session_state.get("visualization_mode", "both")),
+                    options=["point", "both", "heatmap"],
+                    index=["point", "both", "heatmap"].index(st.session_state.get("visualization_mode", "point")),
                 )
                 render_video = st.checkbox(
                     "Render visualization videos",

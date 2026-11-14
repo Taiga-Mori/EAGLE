@@ -4,7 +4,6 @@ import sys
 import tempfile
 from pathlib import Path
 
-import cv2
 import numpy as np
 import pandas as pd
 
@@ -154,11 +153,22 @@ class AnnotationExporter:
         # and the finished file moved. Long ffmpeg writes straight onto slow/network-backed output
         # folders (e.g. WSL /mnt/c) can fail mid-file.
         silent_video = self.point_video_path(context)
-        merged_video = context.temp_dir / "all_points.mp4"
         output_video = context.output_dir / "all_points.mp4"
         if not silent_video.exists():
             raise RuntimeError("Run det_faces() and det_gaze() before make_video().")
+        self._add_source_audio(context, silent_video, output_video, "the annotated point video")
+        shutil.rmtree(context.temp_dir, ignore_errors=True)
+        if context.heatmap_dir.is_dir() and not any(context.heatmap_dir.iterdir()):
+            context.heatmap_dir.rmdir()  # created in advance, unused without heatmap videos
+        return output_video
 
+    def _add_source_audio(self, context: MediaContext, silent_video: Path, output_video: Path, name: str) -> None:
+        """Copy the rendered video stream and the input's audio (if any) into output_video."""
+        context.temp_dir.mkdir(parents=True, exist_ok=True)
+        merged_video = context.temp_dir / f"merged_{output_video.name}"
+        # "1:a:0?" maps the first audio stream if there is one, so no separate audio probe is needed
+        # (OpenCV reports no audio streams for most files). The audio is re-encoded to AAC because
+        # some input codecs, e.g. PCM from .mov or .avi files, cannot be stored in MP4.
         merge_command = [
             self._resolve_ffmpeg_executable(),
             "-y",
@@ -166,22 +176,23 @@ class AnnotationExporter:
             str(silent_video),
             "-i",
             str(context.media_path),
-            "-c:v",
-            "copy",
             "-map",
             "0:v:0",
+            "-map",
+            "1:a:0?",
+            "-c:v",
+            "copy",
+            "-c:a",
+            "aac",
+            "-b:a",
+            "192k",
+            "-shortest",
+            str(merged_video),
         ]
-        if self._video_has_audio_stream(context.media_path):
-            merge_command.extend(["-c:a", "copy", "-map", "1:a:0"])
-        else:
-            merge_command.append("-an")
-        merge_command.append(str(merged_video))
-        self._run_ffmpeg(merge_command, "merging the original audio into the annotated point video")
+        self._run_ffmpeg(merge_command, f"merging the original audio into {name}")
         silent_video.unlink(missing_ok=True)
         output_video.unlink(missing_ok=True)
         shutil.move(str(merged_video), str(output_video))
-        shutil.rmtree(context.temp_dir, ignore_errors=True)
-        return output_video
 
     def make_image(self, context: MediaContext, visualization_mode: str) -> Path | list[Path]:
         if context.media_type != "image":
@@ -207,10 +218,10 @@ class AnnotationExporter:
         outputs: list[Path] = []
         for heatmap_video in sorted(context.heatmap_dir.glob("person_*.mp4")):
             output_video = context.output_dir / f"{heatmap_video.stem}_heatmap.mp4"
-            output_video.unlink(missing_ok=True)
-            shutil.move(str(heatmap_video), str(output_video))
+            self._add_source_audio(context, heatmap_video, output_video, f"the heatmap video of {heatmap_video.stem}")
             outputs.append(output_video)
         shutil.rmtree(context.heatmap_dir, ignore_errors=True)
+        shutil.rmtree(context.temp_dir, ignore_errors=True)
         return outputs
 
     def make_heatmap_images(self, context: MediaContext) -> list[Path]:
@@ -367,18 +378,6 @@ class AnnotationExporter:
 
     def _gaze_tier_label(self, track_id: object) -> str:
         return f"person {str(track_id)}_Gaze"
-
-    def _video_has_audio_stream(self, video_path: Path) -> bool:
-        audio_prop = getattr(cv2, "CAP_PROP_AUDIO_TOTAL_STREAMS", None)
-        if audio_prop is None:
-            return False
-        capture = cv2.VideoCapture(str(video_path))
-        if not capture.isOpened():
-            return False
-        try:
-            return int(capture.get(audio_prop)) > 0
-        finally:
-            capture.release()
 
     def _run_ffmpeg(self, command: list[str], purpose: str) -> None:
         try:

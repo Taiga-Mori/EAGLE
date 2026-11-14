@@ -175,7 +175,7 @@ Comportamiento del directorio de salida:
 - `Person threshold`, `Object threshold`, `Face threshold`, `Gaze threshold`
   - Umbrales separados para seguimiento de personas con pose, seguimiento de objetos que no son personas, detección de rostros e interpretación gaze in/out.
 - `Visualization mode`
-  - `both`, `point` o `heatmap`
+  - `point` (predeterminado: el vídeo con los puntos de mirada), `both` (además un vídeo de mapa de calor por persona) o `heatmap`. Los vídeos generados conservan el audio de la entrada.
 - `Heatmap alpha`
   - Intensidad de superposición para salidas de heatmap.
 - `Gaze target radius (px)`
@@ -259,7 +259,7 @@ Todos los modelos de mirada y frecuencias con SCRFD (el detector de rostros por 
 - Las cajas de cabeza derivadas de los puntos clave de pose (`yolo-pose`) funcionan tan bien como los rostros detectados (las cuatro opciones quedan a menos de 0,011 de κ) y no necesitan otro modelo. Los detectores de rostros solo añaden tiempo; RetinaFace y MediaPipe son los más lentos.
 - 10 FPS da la misma concordancia que 15 FPS y que procesar todos los fotogramas, y es un 15 % más rápido; 1 FPS conserva alrededor del 90 %.
 - El suavizado del punto de mirada (0,1 s por defecto) añade unos 0,02 de F1 macro y 0,01-0,02 de κ, sobre todo porque los intervalos cortos de *none* dejan de fragmentarse, y con la configuración por defecto reduce los cambios de etiqueta de 56 a 36 por minuto, cerca de los 35 de los anotadores humanos.
-- Renderizar vídeos añade unos 1,8 minutos por sesión con los puntos de mirada (`point`) y 5,5 minutos con los mapas de calor por persona (`both`).
+- Renderizar vídeos añade unos 1,7 minutos por sesión con los puntos de mirada (`point`) y 5,3 minutos con los mapas de calor por persona (`both`).
 - La concordancia es mucho mayor para la persona de frente a la cámara que para las vistas de lado. Con la configuración por defecto:
 
 | Participante | κ de Cohen | F1 macro |
@@ -384,22 +384,22 @@ eagle = EAGLE()
 eagle.preprocess(
     input_path="input.mp4",
     output_dir="output_dir",
-    person_target_fps=15,
-    object_target_fps=15,
-    face_target_fps=15,
-    gaze_target_fps=15,
-    head_pose_target_fps=15,
+    person_target_fps=10,
+    object_target_fps=10,
+    face_target_fps=10,
+    gaze_target_fps=10,
+    head_pose_target_fps=10,
     person_det_thresh=0.5,
     object_det_thresh=0.5,
     face_det_thresh=0.5,
     gaze_det_thresh=0.5,
     person_detection_backend="yolo26x-pose",
     object_detection_backend="yolo26x",
-    face_detection_backend="retinaface",
+    face_detection_backend="scrfd",
     gaze_detection_backend="page_vitb",
     head_pose_detection_backend="gat",
     device="cpu",
-    visualization_mode="both",
+    visualization_mode="point",
     person_part_min_conf=0.0,
     person_max_switch_gap=15,
 )

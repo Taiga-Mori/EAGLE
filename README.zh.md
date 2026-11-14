@@ -175,7 +175,7 @@ ssh -N -L 8501:localhost:8501 user@gpu-server
 - `Person threshold`, `Object threshold`, `Face threshold`, `Gaze threshold`
   - 分别用于人物姿态跟踪、非人物对象跟踪、人脸检测和视线 in/out 解释的阈值。
 - `Visualization mode`
-  - `both`, `point`, `heatmap`
+  - `point`（默认，绘制视线点的视频）、`both`（另外输出每人的热图视频）或 `heatmap`。渲染的视频保留输入视频的音频。
 - `Heatmap alpha`
   - 热力图输出的叠加强度。
 - `Gaze target radius (px)`
@@ -259,7 +259,7 @@ UI 暴露了 [`config/botsort.yaml`](config/botsort.yaml) 中的这些 tracker �
 - 由姿态关键点生成的头部框（`yolo-pose`）与检测到的人脸效果相当（四种方式相差不超过0.011 κ），且无需额外模型。人脸检测器只会增加时间，其中 RetinaFace 和 MediaPipe 最慢。
 - 10 FPS 与 15 FPS 及逐帧处理的一致性相同，且快约15%；1 FPS 保留了约90%的一致性。
 - 视线点平滑（默认0.1秒）使宏平均F1提高约0.02、κ 提高0.01-0.02，主要是因为短暂的 *none* 区间不再被打断；在默认设置下，标签切换从每分钟56次减少到36次，接近人工标注的35次。
-- 渲染视频时，每个会话在绘制视线点（`point`）时约增加1.8分钟，同时输出每人热图（`both`）时约增加5.5分钟。
+- 渲染视频时，每个会话在绘制视线点（`point`）时约增加1.7分钟，同时输出每人热图（`both`）时约增加5.3分钟。
 - 正对摄像机的人的一致性远高于从侧面拍到的人。默认设置下的结果：
 
 | 参与者 | Cohen's κ | 宏平均F1 |
@@ -384,22 +384,22 @@ eagle = EAGLE()
 eagle.preprocess(
     input_path="input.mp4",
     output_dir="output_dir",
-    person_target_fps=15,
-    object_target_fps=15,
-    face_target_fps=15,
-    gaze_target_fps=15,
-    head_pose_target_fps=15,
+    person_target_fps=10,
+    object_target_fps=10,
+    face_target_fps=10,
+    gaze_target_fps=10,
+    head_pose_target_fps=10,
     person_det_thresh=0.5,
     object_det_thresh=0.5,
     face_det_thresh=0.5,
     gaze_det_thresh=0.5,
     person_detection_backend="yolo26x-pose",
     object_detection_backend="yolo26x",
-    face_detection_backend="retinaface",
+    face_detection_backend="scrfd",
     gaze_detection_backend="page_vitb",
     head_pose_detection_backend="gat",
     device="cpu",
-    visualization_mode="both",
+    visualization_mode="point",
     person_part_min_conf=0.0,
     person_max_switch_gap=15,
 )

@@ -175,7 +175,7 @@ ssh -N -L 8501:localhost:8501 user@gpu-server
 - `Person threshold`, `Object threshold`, `Face threshold`, `Gaze threshold`
   - 人物姿勢追跡、人物以外のオブジェクト追跡、顔検出、視線 in/out 解釈に個別に使うしきい値です。
 - `Visualization mode`
-  - `both`, `point`, `heatmap`
+  - `point`（既定。注視点を描いた動画）、`both`（加えて人ごとのヒートマップ動画）、`heatmap`。描画した動画には入力の音声が入ります。
 - `Heatmap alpha`
   - ヒートマップ出力の重ね合わせ強度です。
 - `Gaze target radius (px)`
@@ -259,7 +259,7 @@ UI では [`config/botsort.yaml`](config/botsort.yaml) の以下の tracker 設�
 - 骨格キーポイントから作った頭部ボックス（`yolo-pose`）は、検出した顔と同等に機能し（4種の差は κ 0.011以内）、追加のモデルも不要です。顔検出器は時間が増えるだけで、RetinaFace と MediaPipe が最も遅い結果でした。
 - 10 FPS でも 15 FPS や全フレーム処理と同じ精度で、約15%速くなります。1 FPS でもその約9割の精度を保ちます。
 - 注視点の平滑化（既定0.1秒）でマクロF1 が約0.02、κ が0.01〜0.02上がります。主に短い *none* 区間が途切れなくなるためです。既定設定ではラベルの切り替わりが毎分56回から36回に減ります。人手のアノテーションは毎分35回でした。
-- 動画の描画には、注視点（`point`）で1セッションあたり約1.8分、人ごとのヒートマップも出す場合（`both`）で約5.5分が追加でかかります。
+- 動画の描画には、注視点（`point`）で1セッションあたり約1.7分、人ごとのヒートマップも出す場合（`both`）で約5.3分が追加でかかります。
 - カメラに正対する人は、横から映る人より大幅に精度が高くなります。既定設定での結果：
 
 | 参加者 | Cohen の κ | マクロF1 |
@@ -384,22 +384,22 @@ eagle = EAGLE()
 eagle.preprocess(
     input_path="input.mp4",
     output_dir="output_dir",
-    person_target_fps=15,
-    object_target_fps=15,
-    face_target_fps=15,
-    gaze_target_fps=15,
-    head_pose_target_fps=15,
+    person_target_fps=10,
+    object_target_fps=10,
+    face_target_fps=10,
+    gaze_target_fps=10,
+    head_pose_target_fps=10,
     person_det_thresh=0.5,
     object_det_thresh=0.5,
     face_det_thresh=0.5,
     gaze_det_thresh=0.5,
     person_detection_backend="yolo26x-pose",
     object_detection_backend="yolo26x",
-    face_detection_backend="retinaface",
+    face_detection_backend="scrfd",
     gaze_detection_backend="page_vitb",
     head_pose_detection_backend="gat",
     device="cpu",
-    visualization_mode="both",
+    visualization_mode="point",
     person_part_min_conf=0.0,
     person_max_switch_gap=15,
 )
