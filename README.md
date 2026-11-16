@@ -316,6 +316,8 @@ Current outputs can include:
 - `person_<track_id>_heatmap.mp4`
   - Per-person heatmap output for video input
 
+The videos contain only the frames on which gaze was estimated, at the gaze frame rate (e.g., 10 FPS by default), so every drawn gaze point is a model estimate; they keep the input's length and audio. `gaze.csv` and `annotation.csv` still cover every frame.
+
 Temporary folders such as `temp/` and `heatmaps/` are removed after export.
 
 ## CSV Contents

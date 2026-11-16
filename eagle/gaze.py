@@ -805,6 +805,10 @@ class FaceGazeEstimator:
         point_writer: PipedVideoWriter | None = None
         heatmap_writers: dict[str, PipedVideoWriter] = {}
         writers: list[PipedVideoWriter] = []
+        # The videos show only the frames on which gaze was estimated, at that rate (e.g. 10 fps), so that
+        # every drawn gaze point is a model estimate rather than an interpolation. The gaze records are
+        # still written for every frame.
+        rendered_frames = set(context.gaze_frame_idx)
 
         try:
             for frame_idx in range(context.total_frames):
@@ -815,9 +819,12 @@ class FaceGazeEstimator:
                         break
                 if frame_idx == 0 and render_video:
                     point_writer, heatmap_writers = self._open_render_writers(
-                        context, frame, point_enabled, heatmap_track_ids
+                        context, frame, point_enabled, heatmap_track_ids, context.fps / context.gaze_stride
                     )
                     writers = [writer for writer in [point_writer, *heatmap_writers.values()] if writer is not None]
+                render_frame = frame_idx in rendered_frames
+                draw_point = point_enabled and render_frame
+                draw_heatmap = heatmap_enabled and render_frame
 
                 frame_objects = objects_by_frame.get(frame_idx, [])
                 visible_objects = self._filter_visible_objects(frame_objects, selected_object_classes)
@@ -837,7 +844,7 @@ class FaceGazeEstimator:
                 else:
                     offscreen_direction_map = {}
                 offscreen_angle_map = offscreen_angles_by_frame.get(frame_idx, {}) if offscreen_angles_by_frame else {}
-                annotated_frame = frame.copy() if point_enabled else None
+                annotated_frame = frame.copy() if draw_point else None
                 visible_person_detections: dict[str, dict] = {}
 
                 for detection in visible_objects:
@@ -854,7 +861,7 @@ class FaceGazeEstimator:
                                 self.to_record(frame_idx, track_id, face, gaze, offscreen_direction, offscreen_angles)
                             )
                         )
-                    if point_enabled:
+                    if draw_point:
                         assert annotated_frame is not None
                         annotated_frame = self.annotator.draw_object(annotated_frame, detection)
                         if detection["cls"] == "person":
@@ -891,10 +898,10 @@ class FaceGazeEstimator:
                                 face,
                                 target_label,
                             )
-                    if heatmap_enabled and detection["cls"] == "person":
+                    if draw_heatmap and detection["cls"] == "person":
                         visible_person_detections[track_id] = detection
 
-                if heatmap_enabled:
+                if draw_heatmap:
                     for track_id in heatmap_track_ids:
                         detection = visible_person_detections.get(track_id)
                         if detection is None:
@@ -915,7 +922,7 @@ class FaceGazeEstimator:
                         )
                         heatmap_writers[track_id].write(person_frame)
 
-                if point_writer is not None:
+                if point_writer is not None and draw_point:
                     assert annotated_frame is not None
                     point_writer.write(annotated_frame)
 
@@ -937,6 +944,7 @@ class FaceGazeEstimator:
         frame: np.ndarray,
         point_enabled: bool,
         heatmap_track_ids: list[str],
+        fps: float,
     ) -> tuple[PipedVideoWriter | None, dict[str, PipedVideoWriter]]:
         if self.exporter is None:
             raise RuntimeError("Rendering a video needs an AnnotationExporter.")
@@ -944,7 +952,7 @@ class FaceGazeEstimator:
         point_writer = None
         if point_enabled:
             point_writer = self.exporter.open_video_writer(
-                self.exporter.point_video_path(context), width, height, context.fps, "creating the annotated point video"
+                self.exporter.point_video_path(context), width, height, fps, "creating the annotated point video"
             )
         # Heatmap videos use libx264: one hardware encoder session per person could exceed the GPU's session limit.
         heatmap_writers = {
@@ -952,7 +960,7 @@ class FaceGazeEstimator:
                 self.exporter.heatmap_video_path(context, track_id),
                 width,
                 height,
-                context.fps,
+                fps,
                 f"creating the heatmap video for person_{track_id}",
                 hardware=False,
             )
