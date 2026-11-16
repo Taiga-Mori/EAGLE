@@ -170,6 +170,7 @@ class FaceGazeEstimator:
         reuse_cached_gaze: bool = False,
         progress_bar=None,
         render_video: bool = True,
+        render_estimated_frames_only: bool = True,
         gaze_point_smoothing_sec: float = 0.0,
     ) -> pd.DataFrame:
         object_df = self._load_scene_detections(context)
@@ -205,6 +206,7 @@ class FaceGazeEstimator:
                 selected_object_classes,
                 progress_bar,
                 render_video=render_video,
+                render_estimated_frames_only=render_estimated_frames_only,
                 gaze_point_smoothing_sec=gaze_point_smoothing_sec,
             )
             if cached_result is not None:
@@ -249,6 +251,7 @@ class FaceGazeEstimator:
                 selected_object_classes=selected_object_classes,
                 progress_bar=progress_bar,
                 render_video=render_video,
+                render_estimated_frames_only=render_estimated_frames_only,
                 gaze_point_smoothing_sec=gaze_point_smoothing_sec,
             )
 
@@ -397,6 +400,7 @@ class FaceGazeEstimator:
         selected_object_classes: list[str],
         progress_bar=None,
         render_video: bool = True,
+        render_estimated_frames_only: bool = True,
         gaze_point_smoothing_sec: float = 0.0,
     ) -> dict[int, dict[int, GazePoint]]:
         sparse_gaze_by_frame: dict[int, dict[int, GazePoint]] = {}
@@ -476,6 +480,7 @@ class FaceGazeEstimator:
             offscreen_angles_by_frame,
             progress_bar,
             render_video=render_video,
+            render_estimated_frames_only=render_estimated_frames_only,
         )
         # Only the model's own heatmaps are cached; the frames in between are re-interpolated on load.
         return sparse_gaze_by_frame
@@ -781,6 +786,7 @@ class FaceGazeEstimator:
         offscreen_angles_by_frame: dict[int, dict[str, tuple[float, float]]] | None = None,
         progress_bar=None,
         render_video: bool = True,
+        render_estimated_frames_only: bool = True,
     ) -> None:
         """Write the per-frame gaze records and, when render_video is set, stream the annotated videos."""
         point_enabled = render_video and self._point_enabled(visualization_mode)
@@ -805,10 +811,11 @@ class FaceGazeEstimator:
         point_writer: PipedVideoWriter | None = None
         heatmap_writers: dict[str, PipedVideoWriter] = {}
         writers: list[PipedVideoWriter] = []
-        # The videos show only the frames on which gaze was estimated, at that rate (e.g. 10 fps), so that
-        # every drawn gaze point is a model estimate rather than an interpolation. The gaze records are
-        # still written for every frame.
-        rendered_frames = set(context.gaze_frame_idx)
+        # By default the videos show only the frames on which gaze was estimated, at that rate (e.g. 10 fps),
+        # so that every drawn gaze point is a model estimate rather than an interpolation; otherwise every
+        # frame is drawn. The gaze records are written for every frame either way.
+        rendered_frames = set(context.gaze_frame_idx) if render_estimated_frames_only else None
+        render_fps = context.fps / context.gaze_stride if render_estimated_frames_only else context.fps
 
         try:
             for frame_idx in range(context.total_frames):
@@ -819,10 +826,10 @@ class FaceGazeEstimator:
                         break
                 if frame_idx == 0 and render_video:
                     point_writer, heatmap_writers = self._open_render_writers(
-                        context, frame, point_enabled, heatmap_track_ids, context.fps / context.gaze_stride
+                        context, frame, point_enabled, heatmap_track_ids, render_fps
                     )
                     writers = [writer for writer in [point_writer, *heatmap_writers.values()] if writer is not None]
-                render_frame = frame_idx in rendered_frames
+                render_frame = rendered_frames is None or frame_idx in rendered_frames
                 draw_point = point_enabled and render_frame
                 draw_heatmap = heatmap_enabled and render_frame
 
@@ -984,6 +991,7 @@ class FaceGazeEstimator:
         selected_object_classes: list[str],
         progress_bar=None,
         render_video: bool = True,
+        render_estimated_frames_only: bool = True,
         gaze_point_smoothing_sec: float = 0.0,
     ) -> pd.DataFrame | None:
         if not context.gaze_path.exists() or not context.gaze_heatmaps_path.exists() or not context.gaze_meta_path.exists():
@@ -1076,6 +1084,7 @@ class FaceGazeEstimator:
                 selected_object_classes,
                 progress_bar,
                 render_video=render_video,
+                render_estimated_frames_only=render_estimated_frames_only,
             )
         return gaze_df
 
@@ -1180,6 +1189,7 @@ class FaceGazeEstimator:
         selected_object_classes: list[str],
         progress_bar=None,
         render_video: bool = True,
+        render_estimated_frames_only: bool = True,
     ) -> None:
         face_maps_by_frame = self._face_maps_from_face_df(face_df)
         offscreen_directions_by_frame = self._offscreen_directions_from_gaze_df(gaze_df)
@@ -1204,6 +1214,7 @@ class FaceGazeEstimator:
             offscreen_angles_by_frame,
             progress_bar,
             render_video=render_video,
+            render_estimated_frames_only=render_estimated_frames_only,
         )
 
     def _save_heatmap_cache(

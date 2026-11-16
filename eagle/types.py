@@ -70,6 +70,7 @@ class PipelineConfig:
     gaze_point_smoothing_sec: float
     gaze_half_precision: bool
     render_video: bool
+    render_estimated_frames_only: bool
     selected_object_classes: list[str]
     reuse_cached_persons: bool
     reuse_cached_objects: bool

@@ -96,6 +96,7 @@ class EAGLE:
         gaze_point_smoothing_sec: float = 0.1,
         gaze_half_precision: bool = True,
         render_video: bool = True,
+        render_estimated_frames_only: bool = True,
         selected_object_classes: list[str] | None = None,
         reuse_cached_persons: bool = False,
         reuse_cached_objects: bool = False,
@@ -140,6 +141,7 @@ class EAGLE:
             gaze_point_smoothing_sec=gaze_point_smoothing_sec,
             gaze_half_precision=gaze_half_precision,
             render_video=render_video,
+            render_estimated_frames_only=render_estimated_frames_only,
             selected_object_classes=selected_object_classes,
             reuse_cached_persons=reuse_cached_persons,
             reuse_cached_objects=reuse_cached_objects,
@@ -284,6 +286,7 @@ class EAGLE:
             reuse_cached_gaze=config.reuse_cached_gaze,
             progress_bar=progress_bar,
             render_video=config.render_video,
+            render_estimated_frames_only=config.render_estimated_frames_only,
             gaze_point_smoothing_sec=config.gaze_point_smoothing_sec,
         )
 

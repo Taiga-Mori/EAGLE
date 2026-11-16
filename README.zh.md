@@ -314,7 +314,7 @@ UI 暴露了 [`config/botsort.yaml`](config/botsort.yaml) 中的这些 tracker �
 - `person_<track_id>_heatmap.mp4`
   - 视频输入的人物级热力图输出
 
-视频只包含估计了视线的帧，帧率与视线估计相同（默认 10 FPS），因此画出的每个视线点都是模型的估计值；视频的时长和音频与输入相同。`gaze.csv` 和 `annotation.csv` 仍然覆盖所有帧。
+默认情况下，视频只包含估计了视线的帧，帧率与视线估计相同（默认 10 FPS），因此画出的每个视线点都是模型的估计值。关闭 `Render only the frames with estimated gaze`（Python 中为 `render_estimated_frames_only=False`）即可绘制所有帧，其间的视线点为插值结果。两种情况下视频的时长和音频都与输入相同。`gaze.csv` 和 `annotation.csv` 仍然覆盖所有帧。
 
 `temp/` 和 `heatmaps/` 等临时文件夹会在导出后删除。
 

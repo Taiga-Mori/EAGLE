@@ -314,7 +314,7 @@ Las salidas actuales pueden incluir:
 - `person_<track_id>_heatmap.mp4`
   - Heatmap por persona para entrada de video
 
-Los vídeos contienen solo los fotogramas en los que se estimó la mirada, a la frecuencia de la estimación de la mirada (10 FPS por defecto), así que cada punto de mirada dibujado es una estimación del modelo; conservan la duración y el audio de la entrada. `gaze.csv` y `annotation.csv` siguen cubriendo todos los fotogramas.
+Por defecto, los vídeos contienen solo los fotogramas en los que se estimó la mirada, a la frecuencia de la estimación de la mirada (10 FPS por defecto), así que cada punto de mirada dibujado es una estimación del modelo. Desactive `Render only the frames with estimated gaze` (`render_estimated_frames_only=False` en Python) para dibujar todos los fotogramas, con puntos de mirada interpolados entre ellos. En ambos casos los vídeos conservan la duración y el audio de la entrada. `gaze.csv` y `annotation.csv` siguen cubriendo todos los fotogramas.
 
 Las carpetas temporales como `temp/` y `heatmaps/` se eliminan después de exportar.
 

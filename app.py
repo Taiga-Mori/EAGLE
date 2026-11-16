@@ -500,6 +500,7 @@ def main() -> None:
             person_part_min_conf = float(st.session_state.get("person_part_min_conf", 0.0))
             face_fallback_min_size_scale = float(st.session_state.get("face_fallback_min_size_scale", 1.0))
             render_video = bool(st.session_state.get("render_video", True))
+            render_estimated_frames_only = bool(st.session_state.get("render_estimated_frames_only", True))
             selected_object_classes = normalize_selected_classes(
                 st.session_state.get("selected_object_classes", list(COCO_OBJECT_CLASSES))
             )
@@ -857,6 +858,14 @@ def main() -> None:
                     help="Videos only. Turn off when only the CSV and ELAN outputs are needed; gaze estimation then "
                     "skips drawing and encoding the annotated videos.",
                 )
+                render_estimated_frames_only = st.checkbox(
+                    "Render only the frames with estimated gaze",
+                    value=bool(st.session_state.get("render_estimated_frames_only", True)),
+                    disabled=not render_video,
+                    help="Videos only. On: the videos contain only the frames on which gaze was estimated, at the "
+                    "gaze frame rate (e.g. 10 FPS), so every drawn point is a model estimate; this is also faster. "
+                    "Off: every frame is drawn, with interpolated gaze points in between.",
+                )
                 heatmap_alpha = float(
                     st.slider(
                         "Heatmap alpha",
@@ -903,6 +912,7 @@ def main() -> None:
         st.session_state.object_detection_backend = object_detection_backend
         st.session_state.visualization_mode = visualization_mode
         st.session_state.render_video = render_video
+        st.session_state.render_estimated_frames_only = render_estimated_frames_only
         st.session_state.face_detection_backend = face_detection_backend
         st.session_state.gaze_detection_backend = gaze_detection_backend
         st.session_state.head_pose_detection_backend = head_pose_detection_backend
@@ -988,6 +998,7 @@ def main() -> None:
                 device=st.session_state.device,
                 visualization_mode=st.session_state.visualization_mode,
                 render_video=st.session_state.render_video,
+                render_estimated_frames_only=st.session_state.render_estimated_frames_only,
                 heatmap_alpha=st.session_state.heatmap_alpha,
                 face_detection_backend=st.session_state.face_detection_backend,
                 gaze_target_radius=st.session_state.gaze_target_radius,

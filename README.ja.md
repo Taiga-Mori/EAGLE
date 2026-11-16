@@ -314,7 +314,7 @@ UI では [`config/botsort.yaml`](config/botsort.yaml) の以下の tracker 設�
 - `person_<track_id>_heatmap.mp4`
   - 動画入力用の人物別ヒートマップ出力
 
-動画には視線を推定したフレームだけが、視線推定のフレームレート（既定では 10 FPS）で入ります。そのため、描かれた注視点はすべてモデルの推定値です。動画の長さと音声は入力と同じです。`gaze.csv` と `annotation.csv` は引き続き全フレーム分を出力します。
+既定では、動画には視線を推定したフレームだけが、視線推定のフレームレート（既定では 10 FPS）で入ります。そのため、描かれた注視点はすべてモデルの推定値です。`Render only the frames with estimated gaze` をオフにすると（Python では `render_estimated_frames_only=False`）、全フレームを描画し、その間の注視点は補間した値になります。どちらの場合も、動画の長さと音声は入力と同じです。`gaze.csv` と `annotation.csv` は引き続き全フレーム分を出力します。
 
 `temp/` や `heatmaps/` などの一時フォルダは export 後に削除されます。
 
