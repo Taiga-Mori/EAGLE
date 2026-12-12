@@ -1,3 +1,9 @@
+## Browser UI and desktop builds
+
+Install with `python -m pip install .` and run `eaglegaze` (or `python app.py`). Open http://127.0.0.1:8765 if the browser does not open automatically. Use `--host 0.0.0.0 --no-browser` for a container or remote machine; restrict access to trusted users because the interface can read local files.
+
+For a standalone app window, run `python -m pip install ".[desktop]"` and `eaglegaze-app`. Build a native macOS `.app` or Windows application **on that OS** with `python -m pip install ".[desktop]" pyinstaller` followed by `python -m PyInstaller --noconfirm eagle.spec`. The result is in `dist/`. GitHub Actions workflow `build-desktop.yml` can build both artifacts. Model weights download on first use and are stored in `~/.EAGLE/`. These builds are unsigned; macOS notarization and Windows code signing require your own certificates.
+
 # EAGLE
 <p align="center">
   <em><strong>E</strong>nd-to-end <strong>A</strong>utomatic <strong>G</strong>aze <strong>L</strong>ab<strong>E</strong>ling tool for interaction studies</em>
@@ -16,7 +22,7 @@
 - [Español](README.es.md)
 
 ## Overview
-EAGLE is a Streamlit-based gaze annotation support tool for image and video analysis. It combines:
+EAGLE is a local browser gaze annotation support tool for image and video analysis. It combines:
 
 - Person tracking with YOLO pose
 - Non-person object tracking with YOLO detection
@@ -85,26 +91,11 @@ Recommended:
 python app.py
 ```
 
-This launcher starts Streamlit for you and opens the app in a browser. If port `8501` is unavailable, it tries nearby ports automatically.
-
-You can also run Streamlit directly:
-
-```bash
-venv/bin/streamlit run app.py
-```
+The launcher starts the local browser UI on port 8765. Run `python app.py --help` for options.
 
 ### Using A Remote GPU Server
-The app runs in a web browser, so you can start it on a GPU server and use it from your own computer. On the server, start it so that it only listens locally:
 
-```bash
-venv/bin/streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
-```
-
-Then, on your computer, forward the port over SSH and open http://localhost:8501:
-
-```bash
-ssh -N -L 8501:localhost:8501 user@gpu-server
-```
+On the server, run `python app.py --no-browser`. Forward the port with `ssh -N -L 8765:localhost:8765 user@gpu-server`, then open http://localhost:8765 locally.
 
 Input files are paths on the server (type them or use the file browser), and outputs are written there too. The app has no login of its own, so use an SSH tunnel rather than opening the port to the network.
 
@@ -404,8 +395,8 @@ Custom models are automatically discovered from `~/.EAGLE/custom/gaze/`:
 
 3. **Use in Python code:**
    ```python
-   from eagle import EAGLE
-   from eagle.types import PipelineConfig
+   from eaglegaze import EAGLE
+   from eaglegaze.types import PipelineConfig
    
    eagle = EAGLE()
    config = PipelineConfig(
@@ -434,16 +425,16 @@ To fine-tune GAZELLE on your own data:
 
 ## Development Entry Points
 - [`app.py`](app.py)
-  - Streamlit UI and launcher
+  - local browser UI and launcher
 - [`main.py`](main.py)
   - Minimal local smoke-test entry point
-- [`eagle/pipeline.py`](eagle/pipeline.py)
+- [`eaglegaze/pipeline.py`](eaglegaze/pipeline.py)
   - Main Python API facade
 
 Minimal code usage:
 
 ```python
-from eagle import EAGLE
+from eaglegaze import EAGLE
 
 eagle = EAGLE()
 eagle.preprocess(

@@ -1,3 +1,13 @@
+## PyPI 公開
+
+PyPI の「保留中の Trusted Publisher」に、プロジェクト名 `eaglegaze`、GitHub 所有者 `Taiga-Mori`、リポジトリ `EAGLE`、ワークフロー `release.yml`、Environment `pypi` を登録します。GitHub 側にも `pypi` Environment を作成します。設定後、`eaglegaze/__init__.py` のバージョンに一致するタグ（例: `v0.1.0`）をプッシュすると、PANDA と同様に PyPI 公開、macOS／Windows アプリのビルド、GitHub Release の作成が行われます。初回公開時に PyPI プロジェクトが作成されます。
+
+## ブラウザ UI とデスクトップアプリ
+
+`python -m pip install .` の後に `eaglegaze`（または `python app.py`）を実行します。ブラウザが開かない場合は http://127.0.0.1:8765 を開いてください。コンテナやリモート環境では `--host 0.0.0.0 --no-browser` を指定します。ローカルファイルを参照できるため、公開範囲は信頼できる利用者に限定してください。
+
+独立したアプリ窓で使う場合は `python -m pip install ".[desktop]"` の後に `eaglegaze-app` を実行します。macOS の `.app` は macOS 上、Windows アプリは Windows 上で、`python -m pip install ".[desktop]" pyinstaller` と `python -m PyInstaller --noconfirm eagle.spec` を実行してビルドします。成果物は `dist/` にできます。GitHub Actions の `build-desktop.yml` でも両 OS の成果物を生成できます。モデルは初回使用時に `~/.EAGLE/` へダウンロードされます。署名と公証には各 OS の証明書が別途必要です。
+
 # EAGLE
 <p align="center">
   <em><strong>E</strong>nd-to-end <strong>A</strong>utomatic <strong>G</strong>aze <strong>L</strong>ab<strong>E</strong>ling tool for interaction studies</em>
@@ -15,7 +25,7 @@
 - [Español](README.es.md)
 
 ## 概要
-EAGLE は、画像・動画解析向けの Streamlit ベース視線アノテーション支援ツールです。次の処理を組み合わせます。
+EAGLE は、画像・動画解析向けの ローカルブラウザ型の視線アノテーション支援ツールです。次の処理を組み合わせます。
 
 - YOLO pose による人物追跡
 - YOLO detection による非人物オブジェクト追跡
@@ -84,26 +94,11 @@ pip install -r requirements-colab.txt
 python app.py
 ```
 
-このランチャーは Streamlit を起動し、ブラウザでアプリを開きます。ポート `8501` が使えない場合は、近いポートを自動的に試します。
-
-Streamlit を直接起動することもできます。
-
-```bash
-venv/bin/streamlit run app.py
-```
+起動するとポート 8765 のローカルブラウザ UI が開きます。オプションは `python app.py --help` で確認できます。
 
 ### リモートの GPU サーバーで使う
-アプリはブラウザで動くので、GPU サーバー上で起動して手元のパソコンから操作できます。サーバーでは、ローカルからの接続だけを受け付けるように起動します。
 
-```bash
-venv/bin/streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
-```
-
-手元のパソコンで SSH のポート転送を張り、http://localhost:8501 を開きます。
-
-```bash
-ssh -N -L 8501:localhost:8501 user@gpu-server
-```
+サーバーで `python app.py --no-browser` を実行します。手元の PC で `ssh -N -L 8765:localhost:8765 user@gpu-server` を実行し、http://localhost:8765 を開きます。
 
 入力ファイルはサーバー上のパスで指定し（直接入力するかファイルブラウザで選択）、出力もサーバー上に書き出されます。アプリ自体にはログイン機能がないので、ポートをネットワークに公開せず SSH 転送で使ってください。
 
@@ -371,16 +366,16 @@ UI では [`config/botsort.yaml`](config/botsort.yaml) の以下の tracker 設�
 
 ## 開発用エントリポイント
 - [`app.py`](app.py)
-  - Streamlit UI とランチャー
+  - ローカルブラウザ UI とランチャー
 - [`main.py`](main.py)
   - ローカル用の最小スモークテスト入口
-- [`eagle/pipeline.py`](eagle/pipeline.py)
+- [`eaglegaze/pipeline.py`](eaglegaze/pipeline.py)
   - メインの Python API facade
 
 最小コード例:
 
 ```python
-from eagle import EAGLE
+from eaglegaze import EAGLE
 
 eagle = EAGLE()
 eagle.preprocess(

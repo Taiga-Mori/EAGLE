@@ -15,7 +15,7 @@
 - [Español](README.es.md)
 
 ## Descripción general
-EAGLE es una herramienta de apoyo para anotación de mirada, basada en Streamlit, para análisis de imágenes y videos. Combina:
+EAGLE es una herramienta de apoyo para anotación de mirada, basada en navegador local, para análisis de imágenes y videos. Combina:
 
 - Seguimiento de personas con YOLO pose
 - Seguimiento de objetos no humanos con YOLO detection
@@ -84,26 +84,7 @@ Recomendado:
 python app.py
 ```
 
-Este lanzador inicia Streamlit por ti y abre la aplicación en un navegador. Si el puerto `8501` no está disponible, prueba automáticamente puertos cercanos.
-
-También puedes ejecutar Streamlit directamente:
-
-```bash
-venv/bin/streamlit run app.py
-```
-
-### Uso en un servidor GPU remoto
-La aplicación funciona en el navegador, así que puedes iniciarla en un servidor con GPU y usarla desde tu propio ordenador. En el servidor, iníciala de modo que solo acepte conexiones locales:
-
-```bash
-venv/bin/streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
-```
-
-Después, en tu ordenador, reenvía el puerto por SSH y abre http://localhost:8501:
-
-```bash
-ssh -N -L 8501:localhost:8501 usuario@servidor-gpu
-```
+El lanzador inicia la interfaz local en http://127.0.0.1:8765. Para un servidor remoto, ejecuta `python app.py --no-browser` y reenvía el puerto con `ssh -N -L 8765:localhost:8765 usuario@servidor-gpu`.
 
 Los archivos de entrada son rutas en el servidor (escríbelas o usa el explorador de archivos) y las salidas también se escriben allí. La aplicación no tiene inicio de sesión propio, así que usa un túnel SSH en lugar de abrir el puerto a la red.
 
@@ -371,16 +352,16 @@ Columnas de `annotation.csv`:
 
 ## Puntos de entrada para desarrollo
 - [`app.py`](app.py)
-  - UI de Streamlit y lanzador
+  - interfaz de navegador local y lanzador
 - [`main.py`](main.py)
   - Entrada mínima para smoke test local
-- [`eagle/pipeline.py`](eagle/pipeline.py)
+- [`eaglegaze/pipeline.py`](eaglegaze/pipeline.py)
   - Fachada principal de la API Python
 
 Uso mínimo en código:
 
 ```python
-from eagle import EAGLE
+from eaglegaze import EAGLE
 
 eagle = EAGLE()
 eagle.preprocess(

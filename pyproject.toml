@@ -1,0 +1,38 @@
+[build-system]
+requires = ["setuptools>=77", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "eaglegaze"
+description = "EAGLE gaze labeling desktop application"
+readme = "README.md"
+license = "AGPL-3.0-or-later"
+license-files = ["LICENSE"]
+requires-python = ">=3.10"
+dynamic = ["version", "dependencies"]
+
+[project.urls]
+Repository = "https://github.com/Taiga-Mori/EAGLE"
+
+[project.scripts]
+eaglegaze = "eaglegaze.web:main"
+
+[project.gui-scripts]
+eaglegaze-app = "eaglegaze.desktop:main"
+
+[project.optional-dependencies]
+desktop = ["pywebview>=5"]
+
+[tool.setuptools]
+py-modules = ["app"]
+
+[tool.setuptools.packages.find]
+include = ["eaglegaze*"]
+
+[tool.setuptools.package-data]
+eaglegaze = ["static/*", "config/*"]
+"eaglegaze._retinaface" = ["LICENSE", "NOTICE.md"]
+
+[tool.setuptools.dynamic]
+version = {attr = "eaglegaze.__version__"}
+dependencies = {file = ["requirements.txt"]}

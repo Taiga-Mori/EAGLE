@@ -1,44 +1,9 @@
 FROM python:3.10-slim
-
-ENV PYTHONDONTWRITEBYTECODE=1 \
-    PYTHONUNBUFFERED=1 \
-    PIP_NO_CACHE_DIR=1 \
-    STREAMLIT_SERVER_HEADLESS=true \
-    STREAMLIT_BROWSER_GATHER_USAGE_STATS=false \
-    EAGLE_DOCKER=1 \
-    OPENBLAS_NUM_THREADS=1 \
-    OMP_NUM_THREADS=1 \
-    MKL_NUM_THREADS=1 \
-    NUMEXPR_NUM_THREADS=1
-
+ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PIP_NO_CACHE_DIR=1 OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1
 WORKDIR /app
-
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    build-essential \
-    ffmpeg \
-    git \
-    libgl1 \
-    libglib2.0-0 \
-    libgomp1 \
-    libjpeg62-turbo \
-    libsm6 \
-    libxext6 \
-    libxrender1 \
- && rm -rf /var/lib/apt/lists/*
-
+RUN apt-get update && apt-get install -y --no-install-recommends build-essential ffmpeg git libgl1 libglib2.0-0 libgomp1 libjpeg62-turbo libsm6 libxext6 libxrender1 && rm -rf /var/lib/apt/lists/*
 COPY requirements.txt /tmp/requirements.txt
-
-RUN grep -Ev '^(torch|torchvision)==.*' /tmp/requirements.txt > /tmp/requirements-docker.txt \
- && python -m pip install --upgrade pip setuptools wheel \
- && python -m pip install -r /tmp/requirements-docker.txt \
- && python -m pip install "numpy<2" \
- && python -m pip install \
-      --index-url https://download.pytorch.org/whl/cpu \
-      torch==2.5.1 \
-      torchvision==0.20.1
-
+RUN grep -Ev '^(torch|torchvision)==.*' /tmp/requirements.txt > /tmp/requirements-docker.txt && python -m pip install --upgrade pip setuptools wheel && python -m pip install -r /tmp/requirements-docker.txt && python -m pip install "numpy<2" && python -m pip install --index-url https://download.pytorch.org/whl/cpu torch==2.5.1 torchvision==0.20.1
 COPY . /app
-
-EXPOSE 8501
-
-CMD ["streamlit", "run", "app.py", "--server.address=0.0.0.0", "--server.port=8501", "--server.headless=true", "--global.developmentMode=false", "--server.fileWatcherType=none"]
+EXPOSE 8765
+CMD ["python", "app.py", "--host", "0.0.0.0", "--port", "8765", "--no-browser"]

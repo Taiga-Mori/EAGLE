@@ -15,7 +15,7 @@
 - [Español](README.es.md)
 
 ## 概述
-EAGLE 是一个基于 Streamlit 的视线标注辅助工具，用于图像和视频分析。它结合了：
+EAGLE 是一个基于本地浏览器 的视线标注辅助工具，用于图像和视频分析。它结合了：
 
 - 使用 YOLO pose 进行人物跟踪
 - 使用 YOLO detection 进行非人物对象跟踪
@@ -84,26 +84,7 @@ pip install -r requirements-colab.txt
 python app.py
 ```
 
-该启动器会为你启动 Streamlit，并在浏览器中打开应用。如果端口 `8501` 不可用，它会自动尝试附近端口。
-
-也可以直接运行 Streamlit：
-
-```bash
-venv/bin/streamlit run app.py
-```
-
-### 在远程 GPU 服务器上使用
-应用在浏览器中运行，因此可以在 GPU 服务器上启动，并在自己的电脑上操作。在服务器上以只接受本机连接的方式启动：
-
-```bash
-venv/bin/streamlit run app.py --server.address 127.0.0.1 --server.port 8501 --server.headless true
-```
-
-然后在自己的电脑上通过 SSH 转发端口，并打开 http://localhost:8501：
-
-```bash
-ssh -N -L 8501:localhost:8501 user@gpu-server
-```
+启动器会在 http://127.0.0.1:8765 打开本地浏览器界面。远程服务器上运行 `python app.py --no-browser`，然后通过 `ssh -N -L 8765:localhost:8765 user@gpu-server` 转发端口。
 
 输入文件使用服务器上的路径（直接输入或用文件浏览器选择），输出也写在服务器上。应用本身没有登录功能，请使用 SSH 隧道，而不要把端口开放到网络上。
 
@@ -371,16 +352,16 @@ UI 暴露了 [`config/botsort.yaml`](config/botsort.yaml) 中的这些 tracker �
 
 ## 开发入口
 - [`app.py`](app.py)
-  - Streamlit UI 和启动器
+  - 本地浏览器 UI 和启动器
 - [`main.py`](main.py)
   - 最小本地 smoke-test 入口
-- [`eagle/pipeline.py`](eagle/pipeline.py)
+- [`eaglegaze/pipeline.py`](eaglegaze/pipeline.py)
   - 主 Python API facade
 
 最小代码用法：
 
 ```python
-from eagle import EAGLE
+from eaglegaze import EAGLE
 
 eagle = EAGLE()
 eagle.preprocess(

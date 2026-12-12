@@ -220,5 +220,10 @@ test.ipynb
 botsort_temp.yaml
 scripts/
 
-# Old bundled ffmpeg binaries; EAGLE now downloads ffmpeg on first use (eagle/ffmpeg.py).
+# Analysis results created beside the sample inputs.
+/sample/*/
+
+# Old bundled ffmpeg binaries; EAGLE now downloads ffmpeg on first use.
 ffmpeg/
+
+!eagle.spec
