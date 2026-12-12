@@ -29,8 +29,12 @@ class PathManager:
         else:
             working_dir = Path(__file__).resolve().parent.parent
 
-        # Where a downloaded ffmpeg build is kept (see eaglegaze/ffmpeg.py).
-        ffmpeg_path = app_dir / "ffmpeg" / ("ffmpeg.exe" if sys.platform.startswith("win") else "ffmpeg")
+        # Versions 0.1.0–0.1.1 could save the executable directly at
+        # ~/.EAGLE/ffmpeg when generating a video thumbnail. Keep using that
+        # file if present; new installs store it inside the ffmpeg directory.
+        legacy_ffmpeg = app_dir / "ffmpeg"
+        ffmpeg_path = (legacy_ffmpeg if legacy_ffmpeg.is_file() else
+                       legacy_ffmpeg / ("ffmpeg.exe" if sys.platform.startswith("win") else "ffmpeg"))
 
         self.paths = AppPaths(
             working_dir=working_dir,

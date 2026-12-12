@@ -204,7 +204,8 @@ def run(host='127.0.0.1', port=8765, open_browser=True, on_ready=None, on_stop=N
                     ffmpeg = shutil.which('ffmpeg')
                     if not ffmpeg:
                         from .ffmpeg import ffmpeg_executable
-                        ffmpeg = ffmpeg_executable(Path.home() / '.EAGLE' / 'ffmpeg')
+                        from .paths import PathManager
+                        ffmpeg = ffmpeg_executable(PathManager().get().ffmpeg_path)
                     command = [ffmpeg, '-hide_banner', '-loglevel', 'error', '-ss', '0.5',
                                '-i', str(source), '-frames:v', '1', '-vf', 'scale=min(960\\,iw):-2',
                                '-f', 'image2pipe', '-vcodec', 'mjpeg', '-']
