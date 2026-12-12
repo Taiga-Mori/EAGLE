@@ -16,6 +16,7 @@ Repository = "https://github.com/Taiga-Mori/EAGLE"
 
 [project.scripts]
 eaglegaze = "eaglegaze.web:main"
+eaglegaze-realtime = "eaglegaze.realtime.server:main"
 
 [project.gui-scripts]
 eaglegaze-app = "eaglegaze.desktop:main"
@@ -31,6 +32,7 @@ include = ["eaglegaze*"]
 
 [tool.setuptools.package-data]
 eaglegaze = ["static/*", "config/*"]
+"eaglegaze.realtime" = ["web/*"]
 "eaglegaze._retinaface" = ["LICENSE", "NOTICE.md"]
 
 [tool.setuptools.dynamic]

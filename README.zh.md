@@ -367,6 +367,94 @@ UI 暴露了 [`config/botsort.yaml`](config/botsort.yaml) 中的这些 tracker �
 - `end_time`
 - `gaze`
 
+## 实时视线服务器
+
+`eaglegaze-realtime` 从实时摄像头画面中逐帧估计视线，并把谁在看谁发送给其他程序，例如对话系统或机器人。浏览器页面显示结果，也用于设置。该功能只包含在 Python 包中，桌面应用中没有。
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/realtime_zh.png" alt="EAGLE 实时视线服务器" width="90%" />
+</p>
+
+```bash
+eaglegaze-realtime                                   # 在浏览器中选择输入和设置
+eaglegaze-realtime --source 0                        # 立即使用摄像头 0 开始
+eaglegaze-realtime --source sample/robot.mp4 --loop  # 按实际速度播放示例视频
+```
+
+服务器启动后会显示 URL（默认 http://127.0.0.1:8770）。在页面上可以：
+
+- 选择输入：服务器上的摄像头、视频文件、流 URL 或浏览器的摄像头；
+- 开始、暂停或停止服务器；
+- 在图像上拖动以标出机器人的位置。
+
+设置会立即生效。点击 **保存** 会写入 `~/.EAGLE/realtime_config.json`（如果指定了 `--config`，则写入该文件）。如果通过 `--source` 或配置文件指定了输入，启动后会立即开始处理，页面仍可用于监视和修改设置。视频文件按实际速度播放；处理一帧期间经过的帧会像摄像头一样被跳过。调试时，页面可以在有人看机器人期间播放柔和的提示音。在远程 GPU 服务器上，请用 `ssh -N -L 8770:localhost:8770 user@gpu-server` 转发端口。
+
+为了处理实时画面，服务器对 EAGLE 的处理做了以下精简：
+
+- 用 YOLO pose 跟踪人物；
+- 头部框由姿态关键点得到，不使用人脸检测器；
+- 用 PaGE 估计视线热力图；
+- 注视点在过去 0.1 秒内平滑；
+- 注视目标的判定和绘制沿用 EAGLE 的规则。
+
+在 `sample/robot.mp4`（三人）上每秒处理的帧数如下：
+
+| GPU | 帧/秒 |
+| --- | ---: |
+| RTX 3090 | 约 10 |
+| A100 | 约 13 |
+| L40S | 约 28 |
+
+在默认的 **face** 模式下，注视目标是以下之一：
+
+- 某人的脸（`person 2's face`）；
+- 机器人（`robot`）；
+- `other`：其他位置或画面外。
+
+**body** 模式还会给出身体部位、注视者自己的身体以及 EAGLE 的画面外方向。人物 ID 由跟踪器分配，与参与者没有固定对应关系，请在接收端根据人物框等信息对应到参与者。当之前的目标连续 `stable_frames` 个处理帧（默认 3）没有出现时，才会通知新的目标。
+
+供其他程序使用的 API：
+
+| 端点 | 内容 |
+| --- | --- |
+| `GET /events` | Server-Sent Events。`gaze`：注视目标的切换以及相互注视的开始和结束。`status`：状态和速度。加上 `?frames=1` 时，还会通过 `frame` 发送每一帧的完整结果。 |
+| `GET /state` | 最新一帧的结果。 |
+| `POST /frame` | 当输入为 `push` 时发送 JPEG 或 PNG 帧。可选的 `X-Timestamp` 头给出拍摄时间（秒）。 |
+| `POST /start`, `/pause`, `/config`, `/save`, `/reset`, `/shutdown` | 页面使用的控制接口。 |
+
+`gaze` 事件示例：
+
+```json
+{"type": "gaze_shift", "gazer": "3",
+ "from": {"type": "person", "id": "2", "part": "face", "label": "person 2's face"},
+ "to": {"type": "robot", "id": "robot", "part": null, "label": "robot"},
+ "gazer_box": [0, 43, 378, 717], "gazer_face": [122, 120, 236, 257],
+ "message": "person 3 -> robot", "frame": 1618, "timestamp": 197.25, "latency_ms": 102.1}
+{"type": "mutual_gaze_end", "persons": ["2", "3"], "message": "persons 2 and 3 stop looking at each other",
+ "frame": 1618, "timestamp": 197.25, "latency_ms": 102.1}
+```
+
+```python
+import json, urllib.request
+
+with urllib.request.urlopen("http://127.0.0.1:8770/events") as stream:
+    for line in stream:
+        if line.startswith(b"data: "):
+            print(json.loads(line[6:]))
+```
+
+也可以不使用服务器，直接逐帧调用引擎：
+
+```python
+from eaglegaze.realtime import EngineConfig, RealtimeGazeEngine
+
+engine = RealtimeGazeEngine(EngineConfig(robot_box=(380, 285, 855, 724)))
+result = engine.process(frame_bgr, timestamp)  # 本帧的人物、注视目标和事件
+annotated = engine.render(frame_bgr)           # 与 EAGLE 视频相同的绘制
+```
+
+运行 `eaglegaze-realtime --help` 查看所有选项。服务器没有登录功能，页面可以按路径打开服务器上的文件。它只监听 localhost；请使用 SSH 隧道，不要把端口开放到网络上。
+
 ## 开发入口
 - [`app.py`](app.py)
   - 本地浏览器 UI 和启动器

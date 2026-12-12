@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EAGLE Realtime</title>
+<link rel="icon" type="image/png" href="/eagle-icon.png">
+<style>
+/* The look of EAGLE's analysis UI (eaglegaze/static/style.css), widened for a live view. */
+:root {
+  font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  color: #1a1a1a; background: #f4f4f2; font-size: 15px; line-height: 1.5;
+  --ink: #1a1a1a; --muted: #71716d; --line: #deded9; --accent: #202020; --accent-dark: #080808;
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; }
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: 330px; z-index: -1; background: linear-gradient(180deg, #fafaf8 0%, #f4f4f2 100%); }
+h1, h2, h3, p { margin: 0; }
+header { display: flex; gap: 16px; align-items: center; justify-content: space-between; padding: 18px max(24px, calc((100% - 1400px) / 2)); background: #fff; border-bottom: 1px solid var(--line); }
+.brand, .header-actions { display: flex; align-items: center; gap: 10px; }
+.brand { gap: 16px; }
+header img { width: 48px; height: 48px; object-fit: contain; }
+header h1 { color: #191919; font-size: 25px; font-weight: 800; line-height: 1.1; letter-spacing: .06em; }
+header p { color: var(--muted); font-size: 12px; margin-top: 3px; letter-spacing: .01em; }
+#language { min-height: 36px; width: auto; padding: 5px 9px; font-size: 13px; }
+main { max-width: 1400px; margin: 26px auto 60px; padding: 0 22px; display: grid; grid-template-columns: minmax(0, 1fr) 380px; gap: 22px; align-items: start; }
+.side { display: grid; gap: 22px; }
+.card { background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 24px 26px; box-shadow: 0 12px 32px #0000000a, 0 2px 7px #00000008; }
+.card h2 { font-size: 19px; font-weight: 700; letter-spacing: -.02em; line-height: 1.25; margin-bottom: 4px; }
+.card > h2::before { content: ""; display: inline-block; width: 3px; height: 17px; background: var(--accent); margin-right: 11px; vertical-align: -2px; border-radius: 2px; }
+.muted { color: var(--muted); font-size: 13px; }
+.field { margin: 14px 0; }
+label { display: block; margin-bottom: 6px; color: #373734; font-size: 13px; font-weight: 650; }
+input, select, button { font: inherit; border-radius: 7px; }
+input, select { width: 100%; min-height: 39px; background: #fff; border: 1px solid #cacac5; color: var(--ink); padding: 7px 11px; box-shadow: inset 0 1px 2px #00000008; }
+input:hover, select:hover { border-color: #858580; }
+input:focus, select:focus { border-color: var(--accent); outline: 3px solid #20202018; }
+button { min-height: 39px; border: 1px solid #cacac5; background: #fff; color: #262626; font-weight: 650; padding: 7px 15px; cursor: pointer; transition: background .15s, border-color .15s, box-shadow .15s, transform .15s; }
+button:hover { background: #f4f4f1; border-color: #9a9a94; }
+button:active { transform: translateY(1px); }
+button:disabled { opacity: .5; cursor: default; transform: none; }
+.primary { background: var(--accent); border-color: var(--accent); color: #fff; box-shadow: 0 4px 10px #00000020; }
+.primary:hover { background: var(--accent-dark); border-color: var(--accent-dark); }
+.row { display: flex; gap: 9px; flex-wrap: wrap; align-items: center; }
+.grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 14px; }
+.grid .field { margin: 8px 0; }
+.check { display: flex; gap: 9px; align-items: center; margin: 10px 0; }
+.check input { width: 16px; min-height: 16px; height: 16px; margin: 0; accent-color: var(--accent); flex: none; }
+.check label { margin: 0; font-weight: 550; }
+input[type=range] { box-shadow: none; padding: 0; min-height: 24px; accent-color: var(--accent); }
+details { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 12px; }
+summary { cursor: pointer; color: #2d2d2d; font-weight: 700; width: fit-content; font-size: 14px; }
+/* live view */
+.statusbar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; margin: 4px 0 14px; font-size: 13px; }
+.badge { padding: 2px 11px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--line); background: #f5f5f2; color: #4a4a46; }
+.badge.running { background: #202020; color: #fff; border-color: #202020; }
+#stats { color: #4a4a46; font-variant-numeric: tabular-nums; }
+#message { color: #8c3934; }
+#viewer { position: relative; background: #e9e9e5; border-radius: 8px; overflow: hidden; line-height: 0; min-height: 240px; }
+#stream { width: 100%; display: block; }
+#overlay { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+#placeholder { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: var(--muted); line-height: 1.5; padding: 20px; text-align: center; }
+#robotText { font-variant-numeric: tabular-nums; color: #373734; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 8px; }
+td { padding: 6px 4px; border-bottom: 1px solid #ececE8; }
+td:last-child { text-align: right; color: var(--muted); font-variant-numeric: tabular-nums; }
+#log { height: 230px; overflow-y: auto; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; white-space: pre-wrap; background: #f8f8f6; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; margin-top: 10px; }
+.t-robot { color: #8a6400; font-weight: 650; } .t-person { color: #1d5e8a; } .t-mutual { color: #2f7a3d; }
+.t-other, .t-away, .t-unknown, .t-self { color: var(--muted); }
+dialog { width: min(480px, 92vw); background: #fff; color: var(--ink); border: 1px solid var(--line); border-radius: 12px; padding: 24px; box-shadow: 0 25px 75px #00000038; }
+dialog::backdrop { background: #00000080; }
+@media (max-width: 1050px) { main { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><img src="/eagle-icon.png" alt="EAGLE icon"><div><h1>EAGLE</h1><p data-i18n="subtitle">Realtime gaze</p></div></div>
+  <div class="header-actions">
+    <select id="language" aria-label="Language"><option value="en">English</option><option value="ja">日本語</option><option value="zh">中文</option><option value="ko">한국어</option><option value="es">Español</option></select>
+    <button id="shutdown" data-i18n="exit">Exit</button>
+  </div>
+</header>
+<main>
+  <section class="card">
+    <h2 data-i18n="live">Live view</h2>
+    <div class="statusbar"><span id="state" class="badge">-</span><span id="stats"></span><span id="message" role="status"></span></div>
+    <div id="viewer">
+      <img id="stream" alt="">
+      <canvas id="overlay"></canvas>
+      <div id="placeholder" data-i18n="placeholder">Choose a source and press Start.</div>
+    </div>
+    <p class="muted" style="margin-top:10px" data-i18n="dragHint">Drag on the image to set the robot box. A gaze point inside it counts as looking at the robot.</p>
+  </section>
+  <div class="side">
+    <section class="card">
+      <h2 data-i18n="sourceTitle">Source</h2>
+      <div class="field"><label for="kind" data-i18n="kind">Type</label>
+        <select id="kind">
+          <option value="camera" data-i18n="kindCamera">Camera on the server</option>
+          <option value="file" data-i18n="kindFile">Video file on the server</option>
+          <option value="url" data-i18n="kindUrl">Stream URL</option>
+          <option value="push" data-i18n="kindPush">This browser's camera</option>
+        </select></div>
+      <div class="field" id="cameraRow"><label for="camera" data-i18n="camera">Camera</label><select id="camera"></select></div>
+      <div class="field" id="pathRow"><label for="path" data-i18n="path">Path</label><input id="path" placeholder="/path/to/video.mp4"></div>
+      <div class="check" id="loopRow"><input id="loop" type="checkbox"><label for="loop" data-i18n="loop">Loop playback</label></div>
+      <div class="field" id="urlRow"><label for="url">URL</label><input id="url" placeholder="rtsp://..."></div>
+      <div class="row" style="margin-top:16px">
+        <button class="primary" id="start" data-i18n="start">Start</button>
+        <button id="pause" data-i18n="pause">Pause</button>
+      </div>
+    </section>
+    <section class="card">
+      <h2 data-i18n="settingsTitle">Gaze targets</h2>
+      <p class="muted" data-i18n="settingsIntro">Changes apply from the next frame.</p>
+      <div class="field"><label for="target_mode" data-i18n="targetMode">Targets</label>
+        <select id="target_mode"><option value="face" data-i18n="modeFace">Faces, robot, other</option><option value="body" data-i18n="modeBody">Also body parts and off-screen direction</option></select></div>
+      <div class="field"><label data-i18n="robotBox">Robot box</label>
+        <div class="row"><span id="robotText"></span><button id="clearRobot" data-i18n="clearRobot" style="margin-left:auto">Clear</button></div></div>
+      <details>
+        <summary data-i18n="details">Detailed settings</summary>
+        <div class="grid">
+          <div class="field"><label for="stable_frames" data-i18n="stableFrames">Frames to confirm a target</label><input id="stable_frames" type="number" min="1" step="1"></div>
+          <div class="field"><label for="gaze_smoothing_sec" data-i18n="smoothing">Gaze point smoothing (s)</label><input id="gaze_smoothing_sec" type="number" min="0" step="0.05"></div>
+          <div class="field"><label for="inout_thresh" data-i18n="inout">In-frame threshold</label><input id="inout_thresh" type="number" min="0" max="1" step="0.05"></div>
+          <div class="field"><label for="target_radius" data-i18n="radius">Gaze point radius (px)</label><input id="target_radius" type="number" min="0" step="1"></div>
+        </div>
+      </details>
+      <details>
+        <summary data-i18n="display">Display</summary>
+        <p class="muted" style="margin-top:6px" data-i18n="displayIntro">Only the view is affected; gaze is estimated on every frame at full size.</p>
+        <div class="grid">
+          <div class="field"><label for="stream_width" data-i18n="streamWidth">Width (px, 0 = full)</label><input id="stream_width" type="number" min="0" step="80"></div>
+          <div class="field"><label for="stream_quality" data-i18n="streamQuality">Quality (20–95)</label><input id="stream_quality" type="number" min="20" max="95" step="5"></div>
+          <div class="field"><label for="stream_fps" data-i18n="streamFps">Max fps (0 = all)</label><input id="stream_fps" type="number" min="0" step="1"></div>
+        </div>
+      </details>
+      <details>
+        <summary data-i18n="debug">Debug</summary>
+        <div class="check"><input id="sound" type="checkbox"><label for="sound" data-i18n="sound">Play a sound while someone looks at the robot</label></div>
+        <div class="field"><label for="volume" data-i18n="volume">Volume</label><input id="volume" type="range" min="0" max="1" step="0.05" value="0.4"></div>
+      </details>
+      <div class="row" style="margin-top:16px"><button id="save" data-i18n="save">Save settings</button></div>
+      <p class="muted" id="saveHint" style="margin-top:8px; overflow-wrap:anywhere"></p>
+    </section>
+    <section class="card">
+      <h2 data-i18n="nowTitle">Current targets</h2>
+      <table id="persons"></table>
+    </section>
+    <section class="card">
+      <h2 data-i18n="eventsTitle">Events</h2>
+      <p class="muted" data-i18n="eventsIntro">The same events a dialogue system receives from /events.</p>
+      <div id="log"></div>
+    </section>
+  </div>
+</main>
+<dialog id="confirmDialog">
+  <p id="confirmText" style="margin-bottom:18px"></p>
+  <div class="row" style="justify-content:flex-end"><button id="confirmNo" data-i18n="cancel">Cancel</button><button class="primary" id="confirmYes" data-i18n="exit">Exit</button></div>
+</dialog>
+<video id="camVideo" playsinline muted style="display:none"></video>
+<script>
+const translations = {
+  en: {subtitle:'Realtime gaze', exit:'Exit', live:'Live view', placeholder:'Choose a source and press Start.',
+    dragHint:'Drag on the image to set the robot box. A gaze point inside it counts as looking at the robot.',
+    sourceTitle:'Source', kind:'Type', kindCamera:'Camera on the server', kindFile:'Video file on the server', kindUrl:'Stream URL',
+    kindPush:"This browser's camera", camera:'Camera', path:'Path', loop:'Loop playback', start:'Start', pause:'Pause',
+    settingsTitle:'Gaze targets', settingsIntro:'Changes apply from the next frame.', targetMode:'Targets',
+    modeFace:'Faces, robot, other', modeBody:'Also body parts and off-screen direction', robotBox:'Robot box', clearRobot:'Clear',
+    noBox:'none (drag on the image)', details:'Detailed settings', stableFrames:'Frames to confirm a target',
+    smoothing:'Gaze point smoothing (s)', inout:'In-frame threshold', radius:'Gaze point radius (px)', display:'Display',
+    displayIntro:'Only the view is affected; gaze is estimated on every frame at full size.', streamWidth:'Width (px, 0 = full)',
+    streamQuality:'Quality (20–95)', streamFps:'Max fps (0 = all)', debug:'Debug', sound:'Play a sound while someone looks at the robot',
+    volume:'Volume', save:'Save settings', saved:'Saved to {path}. Start the server with --config to start with these settings.',
+    nowTitle:'Current targets', nobody:'Nobody in view', eventsTitle:'Events', eventsIntro:'The same events a dialogue system receives from /events.',
+    running:'Running', idle:'Stopped', stopped:'Server stopped', processed:'processed {fps} fps ({ms} ms)', shown:'shown {fps} fps',
+    looping:'loop', cancel:'Cancel', exitConfirm:'Stop the realtime gaze server? Start it again from the command line to continue.',
+    exited:'The server has stopped. You can close this window.', needSource:'Choose a source.', cameraError:'Cannot open the camera: {e}',
+    paused:'Paused.', ended:'The video ended.', warming:'Preparing for this frame size…', camLabel:'Camera {n}', noCamera:'no camera found'},
+  ja: {subtitle:'リアルタイム視線推定', exit:'終了', live:'ライブ表示', placeholder:'入力元を選んで「開始」を押してください。',
+    dragHint:'映像の上をドラッグすると、その範囲をロボットの枠にします。注視点がこの枠に入ると「robot」と判定します。',
+    sourceTitle:'入力元', kind:'種類', kindCamera:'サーバーのカメラ', kindFile:'サーバー上の動画ファイル', kindUrl:'ストリーム URL',
+    kindPush:'このブラウザのカメラ', camera:'カメラ', path:'パス', loop:'ループ再生', start:'開始', pause:'中断',
+    settingsTitle:'視線の判定', settingsIntro:'変更は次のフレームから反映されます。', targetMode:'判定の対象',
+    modeFace:'顔・ロボット・その他', modeBody:'体の部位・画面外の向きも', robotBox:'ロボットの枠', clearRobot:'消す',
+    noBox:'なし（映像の上をドラッグ）', details:'詳細設定', stableFrames:'注視先を確定するフレーム数',
+    smoothing:'注視点の平滑化（秒）', inout:'画面内と判定する閾値', radius:'注視点の円の半径（px）', display:'表示',
+    displayIntro:'表示だけの設定です。視線は元の解像度で全フレームを推定します。', streamWidth:'幅（px、0 = 元のまま）',
+    streamQuality:'画質（20〜95）', streamFps:'上限 fps（0 = 全フレーム）', debug:'デバッグ', sound:'ロボットを見ている間、音を鳴らす',
+    volume:'音量', save:'設定を保存', saved:'{path} に保存しました。サーバーを --config 付きで起動すると、この設定ですぐに開始します。',
+    nowTitle:'いまの注視先', nobody:'人が映っていません', eventsTitle:'イベント', eventsIntro:'対話システムが /events で受け取るものと同じイベントです。',
+    running:'実行中', idle:'停止中', stopped:'サーバー停止', processed:'処理 {fps} fps（{ms} ms）', shown:'表示 {fps} fps',
+    looping:'ループ', cancel:'キャンセル', exitConfirm:'リアルタイム視線推定のサーバーを停止しますか？続けるにはコマンドラインから起動し直します。',
+    exited:'サーバーを停止しました。この画面を閉じてください。', needSource:'入力元を指定してください。', cameraError:'カメラを開けません: {e}',
+    paused:'中断しました。', ended:'動画が終わりました。', warming:'このフレームサイズの準備中…', camLabel:'カメラ {n}', noCamera:'カメラが見つかりません'},
+  zh: {subtitle:'实时视线估计', exit:'退出', live:'实时画面', placeholder:'选择输入源后点击“开始”。',
+    dragHint:'在画面上拖动即可设置机器人框。注视点落在框内即判定为看向机器人。',
+    sourceTitle:'输入源', kind:'类型', kindCamera:'服务器上的摄像头', kindFile:'服务器上的视频文件', kindUrl:'流 URL',
+    kindPush:'本浏览器的摄像头', camera:'摄像头', path:'路径', loop:'循环播放', start:'开始', pause:'暂停',
+    settingsTitle:'视线判定', settingsIntro:'更改从下一帧起生效。', targetMode:'判定对象',
+    modeFace:'人脸、机器人、其他', modeBody:'包括身体部位和画面外方向', robotBox:'机器人框', clearRobot:'清除',
+    noBox:'无（在画面上拖动）', details:'详细设置', stableFrames:'确定注视对象所需帧数',
+    smoothing:'注视点平滑（秒）', inout:'画面内判定阈值', radius:'注视点圆半径（px）', display:'显示',
+    displayIntro:'仅影响显示；视线按原始分辨率逐帧估计。', streamWidth:'宽度（px，0 = 原始）',
+    streamQuality:'画质（20–95）', streamFps:'最高 fps（0 = 全部）', debug:'调试', sound:'有人看向机器人时播放声音',
+    volume:'音量', save:'保存设置', saved:'已保存到 {path}。使用 --config 启动服务器即可按此设置立即开始。',
+    nowTitle:'当前注视对象', nobody:'画面中没有人', eventsTitle:'事件', eventsIntro:'与对话系统通过 /events 接收的事件相同。',
+    running:'运行中', idle:'已停止', stopped:'服务器已停止', processed:'处理 {fps} fps（{ms} ms）', shown:'显示 {fps} fps',
+    looping:'循环', cancel:'取消', exitConfirm:'要停止实时视线服务器吗？继续使用需从命令行重新启动。',
+    exited:'服务器已停止，可以关闭此窗口。', needSource:'请选择输入源。', cameraError:'无法打开摄像头：{e}',
+    paused:'已暂停。', ended:'视频已结束。', warming:'正在为该帧尺寸做准备…', camLabel:'摄像头 {n}', noCamera:'未找到摄像头'},
+  ko: {subtitle:'실시간 시선 추정', exit:'종료', live:'실시간 화면', placeholder:'입력 소스를 선택하고 “시작”을 누르세요.',
+    dragHint:'화면 위에서 드래그하면 그 범위를 로봇 상자로 설정합니다. 주시점이 상자 안에 들어오면 로봇을 보는 것으로 판정합니다.',
+    sourceTitle:'입력 소스', kind:'종류', kindCamera:'서버의 카메라', kindFile:'서버의 동영상 파일', kindUrl:'스트림 URL',
+    kindPush:'이 브라우저의 카메라', camera:'카메라', path:'경로', loop:'반복 재생', start:'시작', pause:'일시 중지',
+    settingsTitle:'시선 판정', settingsIntro:'변경 사항은 다음 프레임부터 적용됩니다.', targetMode:'판정 대상',
+    modeFace:'얼굴·로봇·기타', modeBody:'신체 부위와 화면 밖 방향 포함', robotBox:'로봇 상자', clearRobot:'지우기',
+    noBox:'없음(화면에서 드래그)', details:'세부 설정', stableFrames:'주시 대상 확정 프레임 수',
+    smoothing:'주시점 평활화(초)', inout:'화면 내 판정 임계값', radius:'주시점 원 반지름(px)', display:'표시',
+    displayIntro:'표시에만 적용되며, 시선은 원래 해상도로 모든 프레임에서 추정합니다.', streamWidth:'너비(px, 0 = 원본)',
+    streamQuality:'화질(20–95)', streamFps:'최대 fps(0 = 전체)', debug:'디버그', sound:'누군가 로봇을 보는 동안 소리 재생',
+    volume:'음량', save:'설정 저장', saved:'{path}에 저장했습니다. --config로 서버를 시작하면 이 설정으로 바로 시작합니다.',
+    nowTitle:'현재 주시 대상', nobody:'화면에 사람이 없습니다', eventsTitle:'이벤트', eventsIntro:'대화 시스템이 /events로 받는 것과 같은 이벤트입니다.',
+    running:'실행 중', idle:'정지', stopped:'서버 정지', processed:'처리 {fps} fps({ms} ms)', shown:'표시 {fps} fps',
+    looping:'반복', cancel:'취소', exitConfirm:'실시간 시선 서버를 정지할까요? 계속하려면 명령줄에서 다시 시작해야 합니다.',
+    exited:'서버가 정지되었습니다. 이 창을 닫아도 됩니다.', needSource:'입력 소스를 지정하세요.', cameraError:'카메라를 열 수 없습니다: {e}',
+    paused:'일시 중지했습니다.', ended:'동영상이 끝났습니다.', warming:'이 프레임 크기를 준비하는 중…', camLabel:'카메라 {n}', noCamera:'카메라를 찾을 수 없습니다'},
+  es: {subtitle:'Mirada en tiempo real', exit:'Salir', live:'Vista en directo', placeholder:'Elija una fuente y pulse Iniciar.',
+    dragHint:'Arrastre sobre la imagen para fijar el recuadro del robot. Un punto de mirada dentro de él cuenta como mirar al robot.',
+    sourceTitle:'Fuente', kind:'Tipo', kindCamera:'Cámara del servidor', kindFile:'Vídeo en el servidor', kindUrl:'URL de stream',
+    kindPush:'Cámara de este navegador', camera:'Cámara', path:'Ruta', loop:'Reproducir en bucle', start:'Iniciar', pause:'Pausar',
+    settingsTitle:'Objetivos de la mirada', settingsIntro:'Los cambios se aplican desde el siguiente fotograma.', targetMode:'Objetivos',
+    modeFace:'Caras, robot, otro', modeBody:'También partes del cuerpo y dirección fuera de cuadro', robotBox:'Recuadro del robot', clearRobot:'Borrar',
+    noBox:'ninguno (arrastre sobre la imagen)', details:'Ajustes detallados', stableFrames:'Fotogramas para confirmar un objetivo',
+    smoothing:'Suavizado del punto (s)', inout:'Umbral dentro de cuadro', radius:'Radio del punto de mirada (px)', display:'Visualización',
+    displayIntro:'Solo afecta a la vista; la mirada se estima en todos los fotogramas a tamaño completo.', streamWidth:'Ancho (px, 0 = completo)',
+    streamQuality:'Calidad (20–95)', streamFps:'fps máx. (0 = todos)', debug:'Depuración', sound:'Sonar mientras alguien mira al robot',
+    volume:'Volumen', save:'Guardar ajustes', saved:'Guardado en {path}. Inicie el servidor con --config para empezar con estos ajustes.',
+    nowTitle:'Objetivos actuales', nobody:'No hay nadie a la vista', eventsTitle:'Eventos', eventsIntro:'Los mismos eventos que recibe un sistema de diálogo en /events.',
+    running:'En marcha', idle:'Detenido', stopped:'Servidor detenido', processed:'procesado {fps} fps ({ms} ms)', shown:'mostrado {fps} fps',
+    looping:'bucle', cancel:'Cancelar', exitConfirm:'¿Detener el servidor de mirada en tiempo real? Para continuar, vuelva a iniciarlo desde la línea de comandos.',
+    exited:'El servidor se ha detenido. Puede cerrar esta ventana.', needSource:'Elija una fuente.', cameraError:'No se puede abrir la cámara: {e}',
+    paused:'En pausa.', ended:'El vídeo ha terminado.', warming:'Preparando este tamaño de fotograma…', camLabel:'Cámara {n}', noCamera:'no se encontró ninguna cámara'},
+};
+const langs = Object.keys(translations);
+// Shared with EAGLE's analysis UI, so both open in the language chosen last.
+let language = langs.includes(localStorage.getItem('eaglegaze-language')) ? localStorage.getItem('eaglegaze-language') : 'en';
+function tr(key, vars = {}) {
+  const value = (translations[language] || translations.en)[key] || translations.en[key] || key;
+  return value.replace(/\{(\w+)\}/g, (_, name) => vars[name] ?? '');
+}
+// Messages the server sends in English, shown in the chosen language.
+const SERVER_MESSAGES = {'paused': 'paused', 'ended': 'ended', 'warming up for this frame size': 'warming', 'server stopped': 'exited'};
+const $ = id => document.getElementById(id);
+const SETTINGS = ['target_mode', 'stable_frames', 'gaze_smoothing_sec', 'inout_thresh', 'target_radius',
+                  'stream_width', 'stream_quality', 'stream_fps'];
+let status = null, drag = null, pushing = false, camStream = null, lookingAtRobot = [], cameras = [];
+
+function localize() {
+  document.documentElement.lang = language;
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = tr(el.dataset.i18n));
+  fillCameras();
+  if (status) showStatus(status);
+}
+$('language').value = language;
+$('language').onchange = () => { language = $('language').value; localStorage.setItem('eaglegaze-language', language); localize(); };
+
+async function post(path, body) {
+  const r = await fetch(path, {method: 'POST', body: JSON.stringify(body || {})});
+  const result = await r.json();
+  if (result.error) $('message').textContent = result.error;
+  return result;
+}
+
+// ---------------------------------------------------------------- source
+function showKind() {
+  const k = $('kind').value;
+  $('cameraRow').hidden = k !== 'camera';
+  $('pathRow').hidden = $('loopRow').hidden = k !== 'file';
+  $('urlRow').hidden = k !== 'url';
+  for (const id of ['cameraRow', 'pathRow', 'loopRow', 'urlRow']) $(id).style.display = $(id).hidden ? 'none' : '';
+}
+$('kind').onchange = showKind;
+function fillCameras() {
+  const current = $('camera').value;
+  $('camera').innerHTML = cameras.length
+    ? cameras.map(c => `<option value="${c}">${tr('camLabel', {n: c})}</option>`).join('')
+    : `<option value="0">${tr('camLabel', {n: 0})} — ${tr('noCamera')}</option>`;
+  if (current) $('camera').value = current;
+}
+function sourceSpec() {
+  const k = $('kind').value;
+  if (k === 'camera') return $('camera').value;
+  if (k === 'file') return $('path').value.trim();
+  if (k === 'url') return $('url').value.trim();
+  return 'push';
+}
+function fillSource(spec, loop) {
+  if (spec) {
+    if (spec === 'push') $('kind').value = 'push';
+    else if (/^\d+$/.test(spec)) { $('kind').value = 'camera'; $('camera').value = spec; }
+    else if (spec.includes('://')) { $('kind').value = 'url'; $('url').value = spec; }
+    else { $('kind').value = 'file'; $('path').value = spec; }
+  }
+  $('loop').checked = !!loop;
+  showKind();
+}
+$('start').onclick = async () => {
+  const spec = sourceSpec();
+  if (!spec) { $('message').textContent = tr('needSource'); return; }
+  if (spec === 'push') {
+    try { await startBrowserCamera(); } catch (e) { $('message').textContent = tr('cameraError', {e}); return; }
+  } else stopBrowserCamera();
+  ensureAudio();
+  await post('/start', {source: spec, loop: $('loop').checked});
+  if (spec === 'push') { pushing = true; pushLoop(); }
+};
+$('pause').onclick = async () => { stopBrowserCamera(); await post('/pause'); };
+$('shutdown').onclick = () => { $('confirmText').textContent = tr('exitConfirm'); $('confirmDialog').showModal(); };
+$('confirmNo').onclick = () => $('confirmDialog').close();
+$('confirmYes').onclick = async () => { $('confirmDialog').close(); stopBrowserCamera(); await post('/shutdown'); };
+
+// ---------------------------------------------------------------- browser camera (push)
+async function startBrowserCamera() {
+  if (camStream) return;
+  camStream = await navigator.mediaDevices.getUserMedia({video: {width: 1280, height: 720}, audio: false});
+  $('camVideo').srcObject = camStream; await $('camVideo').play();
+}
+function stopBrowserCamera() {
+  pushing = false;
+  if (camStream) { camStream.getTracks().forEach(t => t.stop()); camStream = null; }
+}
+const grab = document.createElement('canvas');
+async function pushLoop() {
+  const video = $('camVideo');
+  while (pushing) {
+    if (video.readyState < 2) { await new Promise(r => setTimeout(r, 50)); continue; }
+    grab.width = video.videoWidth; grab.height = video.videoHeight;
+    grab.getContext('2d').drawImage(video, 0, 0);
+    const blob = await new Promise(r => grab.toBlob(r, 'image/jpeg', 0.85));
+    try {
+      const r = await fetch('/frame', {method: 'POST', body: blob,
+        headers: {'Content-Type': 'image/jpeg', 'X-Timestamp': (Date.now() / 1000).toFixed(3)}});
+      if (r.status === 409) { pushing = false; break; }
+    } catch (e) { await new Promise(r => setTimeout(r, 500)); }
+  }
+}
+
+// ---------------------------------------------------------------- settings
+for (const key of SETTINGS) {
+  $(key).onchange = () => { const el = $(key); post('/config', {[key]: el.type === 'number' ? Number(el.value) : el.value}); };
+}
+$('clearRobot').onclick = () => post('/config', {robot_box: null});
+$('save').onclick = async () => { const r = await post('/save'); if (r.ok) $('saveHint').textContent = tr('saved', {path: r.path}); };
+function showSettings(s) {
+  for (const key of SETTINGS) if (document.activeElement !== $(key)) $(key).value = s[key];
+  $('robotText').textContent = s.robot_box ? s.robot_box.join(', ') : tr('noBox');
+}
+
+// ---------------------------------------------------------------- robot box on the image
+const overlay = $('overlay'), octx = overlay.getContext('2d');
+// Boxes are in the processed frame's pixels; the view may be scaled down from it.
+function frameSize() {
+  const img = $('stream');
+  return (status && status.image_size) || [img.naturalWidth || 1, img.naturalHeight || 1];
+}
+function imagePoint(e) {
+  const r = overlay.getBoundingClientRect(), [w, h] = frameSize();
+  return [Math.round((e.clientX - r.left) * w / r.width), Math.round((e.clientY - r.top) * h / r.height)];
+}
+function drawOverlay() {
+  [overlay.width, overlay.height] = frameSize();
+  octx.clearRect(0, 0, overlay.width, overlay.height);
+  if (!drag) return;
+  octx.strokeStyle = '#202020'; octx.lineWidth = Math.max(2, overlay.width / 400); octx.setLineDash([12, 8]);
+  octx.strokeRect(drag.x0, drag.y0, drag.x1 - drag.x0, drag.y1 - drag.y0);
+}
+overlay.onmousedown = e => { if (!$('stream').naturalWidth) return; const [x, y] = imagePoint(e); drag = {x0: x, y0: y, x1: x, y1: y}; drawOverlay(); };
+overlay.onmousemove = e => { if (!drag) return; [drag.x1, drag.y1] = imagePoint(e); drawOverlay(); };
+window.onmouseup = () => {
+  if (!drag) return;
+  const b = [Math.min(drag.x0, drag.x1), Math.min(drag.y0, drag.y1), Math.max(drag.x0, drag.x1), Math.max(drag.y0, drag.y1)];
+  drag = null; drawOverlay();
+  if (b[2] - b[0] > 8 && b[3] - b[1] > 8) post('/config', {robot_box: b});
+};
+
+// ---------------------------------------------------------------- sound while someone looks at the robot
+let audio = null, nextChime = 0;
+const CHIME_INTERVAL_MS = 700;
+function ensureAudio() {
+  if (!audio) audio = new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === 'suspended') audio.resume();
+}
+$('sound').onchange = () => { if ($('sound').checked) ensureAudio(); };
+function chime() {
+  // A piano-like "pon" (C5): a few slightly stretched harmonics with a fast attack; the higher
+  // ones die away sooner, and a low-pass filter softens the start.
+  const t = audio.currentTime, gain = Number($('volume').value) * 0.22, f0 = 523.25;
+  const filter = audio.createBiquadFilter();
+  filter.type = 'lowpass'; filter.Q.value = 0.5;
+  filter.frequency.setValueAtTime(4000, t);
+  filter.frequency.exponentialRampToValueAtTime(900, t + 1.2);
+  filter.connect(audio.destination);
+  for (const [n, level, decay] of [[1, 1.0, 1.6], [2, 0.45, 1.1], [3, 0.22, 0.8], [4, 0.12, 0.6], [5, 0.06, 0.45]]) {
+    const osc = audio.createOscillator(), env = audio.createGain();
+    osc.type = 'sine';
+    osc.frequency.value = f0 * n * Math.sqrt(1 + 0.0004 * n * n);
+    env.gain.setValueAtTime(0, t);
+    env.gain.linearRampToValueAtTime(gain * level, t + 0.006);
+    env.gain.exponentialRampToValueAtTime(gain * level * 0.4, t + 0.12);
+    env.gain.exponentialRampToValueAtTime(0.0001, t + decay);
+    osc.connect(env).connect(filter);
+    osc.start(t); osc.stop(t + decay + 0.05);
+  }
+}
+// "pon" repeats as long as someone keeps looking at the robot.
+setInterval(() => {
+  if (!$('sound').checked || !audio || !lookingAtRobot.length) return;
+  const now = performance.now();
+  if (now >= nextChime) { chime(); nextChime = now + CHIME_INTERVAL_MS; }
+}, 30);
+
+// ---------------------------------------------------------------- server events
+function showStatus(s) {
+  status = s;
+  $('state').textContent = tr(s.state === 'running' ? 'running' : s.state === 'stopped' ? 'stopped' : 'idle');
+  $('state').className = 'badge ' + s.state;
+  $('stats').textContent = s.state === 'running'
+    ? [tr('processed', {fps: s.fps.toFixed(1), ms: s.latency_ms ?? '-'}), tr('shown', {fps: shownFps().toFixed(1)}),
+       s.image_size ? s.image_size.join('×') : '', s.source + (s.loop ? ` (${tr('looping')})` : '')].join('   ') : '';
+  $('message').textContent = SERVER_MESSAGES[s.message] ? tr(SERVER_MESSAGES[s.message]) : (s.message || '');
+  showSettings(s.settings);
+  if (s.state === 'stopped') stopBrowserCamera();
+}
+function showPersons(result) {
+  const rows = result.persons.map(p => {
+    const t = p.stable_target;
+    return `<tr><td>person ${p.id}</td><td class="t-${t.type}">${t.label ?? '…'}</td><td>${p.inout ?? ''}</td></tr>`;
+  });
+  $('persons').innerHTML = rows.join('') || `<tr><td class="muted">${tr('nobody')}</td></tr>`;
+  lookingAtRobot = result.persons.filter(p => p.stable_target.type === 'robot').map(p => p.id);
+}
+function logEvent(ev) {
+  const line = document.createElement('div');
+  line.className = 't-' + (ev.type.startsWith('mutual') ? 'mutual' : ev.to.type);
+  line.textContent = `${new Date().toLocaleTimeString()}  ${ev.message}`;
+  $('log').prepend(line);
+  while ($('log').childNodes.length > 300) $('log').removeChild($('log').lastChild);
+}
+const events = new EventSource('/events?frames=1');
+events.addEventListener('status', e => showStatus(JSON.parse(e.data)));
+events.addEventListener('frame', e => showPersons(JSON.parse(e.data)));
+events.addEventListener('gaze', e => logEvent(JSON.parse(e.data)));
+
+// Display: fetch the newest annotated frame once the previous one is shown, so that a slow link
+// shows fewer frames instead of falling behind.
+let shown = [];
+const shownFps = () => { const now = performance.now(); shown = shown.filter(t => now - t < 2000); return shown.length / 2; };
+async function displayLoop() {
+  let seq = -1;
+  while (!status || status.state !== 'stopped') {
+    try {
+      const r = await fetch(`/latest.jpg?after=${seq}`, {cache: 'no-store'});
+      if (r.status !== 200) { if (r.status !== 204) await new Promise(res => setTimeout(res, 1000)); continue; }
+      seq = Number(r.headers.get('X-Seq'));
+      const url = URL.createObjectURL(await r.blob());
+      const img = $('stream'), old = img.src;
+      await new Promise(res => { img.onload = img.onerror = res; img.src = url; });
+      if (old.startsWith('blob:')) URL.revokeObjectURL(old);
+      $('placeholder').style.display = 'none';
+      shown.push(performance.now());
+    } catch (e) { await new Promise(res => setTimeout(res, 1000)); }
+  }
+}
+displayLoop();
+new ResizeObserver(drawOverlay).observe($('stream'));
+
+fetch('/sources').then(r => r.json()).then(s => { cameras = s.cameras; localize(); fillSource(s.current, s.loop); });
+localize();
+showKind();
+</script>
+</body>
+</html>

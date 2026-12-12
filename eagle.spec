@@ -15,13 +15,13 @@ for package in ('mediapipe', 'torchvision', 'transformers', 'onnxruntime', 'timm
     hiddenimports += h
 for package in ('ultralytics', 'eaglegaze'):
     try:
-        datas += collect_data_files(package)
+        datas += collect_data_files(package, excludes=['realtime/**'])
     except ImportError:
         pass
 
 a = Analysis([str(root / 'packaging' / 'EAGLE.py')], pathex=[str(root)],
     binaries=binaries, datas=datas, hiddenimports=hiddenimports,
-    excludes=[], noarchive=False)
+    excludes=['eaglegaze.realtime'], noarchive=False)
 pyz = PYZ(a.pure)
 icon = str(root / 'assets' / ('icon_trans.icns' if sys.platform == 'darwin' else 'icon_trans.ico'))
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='EAGLE', console=False, icon=icon)

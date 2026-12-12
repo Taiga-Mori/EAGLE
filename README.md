@@ -434,6 +434,94 @@ To fine-tune GAZELLE on your own data:
 - Model type: GAZELLE-compatible (DINOv2-based gaze estimation model)
 - Architecture: Must have the same input/output signature as the official model
 
+## Realtime Gaze Server
+
+`eaglegaze-realtime` estimates gaze from a live camera one frame at a time. It sends who is looking at whom to another program, such as a dialogue system or a robot. A browser page shows the result and holds the settings. The server comes with the Python package only, not with the desktop app.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/realtime.png" alt="EAGLE realtime gaze server" width="90%" />
+</p>
+
+```bash
+eaglegaze-realtime                                   # choose the source and settings in the browser
+eaglegaze-realtime --source 0                        # start at once on camera 0
+eaglegaze-realtime --source sample/robot.mp4 --loop  # the sample video, played back in real time
+```
+
+The server prints its URL (http://127.0.0.1:8770 by default). From the page you can do the following:
+
+- Choose the source: a camera on the server, a video file, a stream URL, or the browser's own camera.
+- Start, pause, or stop the server.
+- Drag on the image to mark the robot.
+
+Settings take effect at once. **Save** writes them to `~/.EAGLE/realtime_config.json`, or to the file given by `--config`. If a source is given by `--source` or in the config file, processing starts at once, and the page is still available for monitoring and changes. A video file plays at its real speed: frames that pass while one frame is being processed are skipped, as with a camera. For debugging, the page can play a soft chime while anyone looks at the robot. On a remote GPU server, forward the port with `ssh -N -L 8770:localhost:8770 user@gpu-server`.
+
+The server keeps EAGLE's processing light enough for a live stream:
+
+- persons are tracked with YOLO pose;
+- head boxes come from the pose keypoints, without a face detector;
+- gaze heatmaps come from PaGE;
+- gaze points are smoothed over the past 0.1 s;
+- targets are chosen and drawn with EAGLE's own rules.
+
+These are processed frames per second for `sample/robot.mp4` (three persons):
+
+| GPU | Frames per second |
+| --- | ---: |
+| RTX 3090 | about 10 |
+| A100 | about 13 |
+| L40S | about 28 |
+
+In the default **face** mode, a target is one of the following:
+
+- a person's face (`person 2's face`);
+- the robot (`robot`);
+- `other`, for gaze anywhere else or out of the frame.
+
+**Body** mode also reports body parts, the gazer's own body, and EAGLE's off-screen directions. Person IDs come from the tracker and are not tied to participants, so map them to participants in the receiving program, for example by their boxes. A new target is announced once the previous one has been absent for `stable_frames` processed frames (3 by default).
+
+API for other programs:
+
+| Endpoint | Content |
+| --- | --- |
+| `GET /events` | Server-Sent Events. `gaze`: target shifts and mutual-gaze start and end. `status`: state and speed. With `?frames=1`, also `frame`: every frame's full result. |
+| `GET /state` | The latest frame's result. |
+| `POST /frame` | Push a JPEG or PNG frame while the source is `push`. The optional `X-Timestamp` header gives the capture time in seconds. |
+| `POST /start`, `/pause`, `/config`, `/save`, `/reset`, `/shutdown` | Control, as used by the page. |
+
+`gaze` events look like these:
+
+```json
+{"type": "gaze_shift", "gazer": "3",
+ "from": {"type": "person", "id": "2", "part": "face", "label": "person 2's face"},
+ "to": {"type": "robot", "id": "robot", "part": null, "label": "robot"},
+ "gazer_box": [0, 43, 378, 717], "gazer_face": [122, 120, 236, 257],
+ "message": "person 3 -> robot", "frame": 1618, "timestamp": 197.25, "latency_ms": 102.1}
+{"type": "mutual_gaze_end", "persons": ["2", "3"], "message": "persons 2 and 3 stop looking at each other",
+ "frame": 1618, "timestamp": 197.25, "latency_ms": 102.1}
+```
+
+```python
+import json, urllib.request
+
+with urllib.request.urlopen("http://127.0.0.1:8770/events") as stream:
+    for line in stream:
+        if line.startswith(b"data: "):
+            print(json.loads(line[6:]))
+```
+
+The engine can also be used without the server, one frame at a time:
+
+```python
+from eaglegaze.realtime import EngineConfig, RealtimeGazeEngine
+
+engine = RealtimeGazeEngine(EngineConfig(robot_box=(380, 285, 855, 724)))
+result = engine.process(frame_bgr, timestamp)  # persons, targets, and events of this frame
+annotated = engine.render(frame_bgr)           # the frame drawn as EAGLE draws its videos
+```
+
+Run `eaglegaze-realtime --help` for all options. The server has no login of its own, and the page can open files on the server by path. It listens on localhost only; use an SSH tunnel rather than opening the port to the network.
+
 ## Development Entry Points
 - [`app.py`](https://github.com/Taiga-Mori/EAGLE/blob/main/app.py)
   - local browser UI and launcher

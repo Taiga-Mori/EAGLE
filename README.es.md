@@ -367,6 +367,94 @@ Columnas de `annotation.csv`:
 - `end_time`
 - `gaze`
 
+## Servidor de mirada en tiempo real
+
+`eaglegaze-realtime` estima la mirada desde una cámara en vivo, fotograma a fotograma. Envía quién mira a quién a otro programa, como un sistema de diálogo o un robot. Una página del navegador muestra el resultado y permite cambiar los ajustes. El servidor solo se incluye en el paquete de Python, no en la aplicación de escritorio.
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/realtime_es.png" alt="Servidor de mirada en tiempo real de EAGLE" width="90%" />
+</p>
+
+```bash
+eaglegaze-realtime                                   # elegir la fuente y los ajustes en el navegador
+eaglegaze-realtime --source 0                        # empezar enseguida con la cámara 0
+eaglegaze-realtime --source sample/robot.mp4 --loop  # el vídeo de ejemplo, reproducido en tiempo real
+```
+
+El servidor muestra su URL (por defecto http://127.0.0.1:8770). Desde la página se puede:
+
+- elegir la fuente: una cámara del servidor, un archivo de vídeo, una URL de stream o la cámara del propio navegador;
+- iniciar, pausar o detener el servidor;
+- arrastrar sobre la imagen para marcar el robot.
+
+Los ajustes se aplican al momento. **Guardar** los escribe en `~/.EAGLE/realtime_config.json`, o en el archivo indicado con `--config`. Si `--source` o el archivo de configuración indican una fuente, el procesamiento empieza enseguida, y la página sigue disponible para supervisar y cambiar ajustes. Un archivo de vídeo se reproduce a su velocidad real: los fotogramas que pasan mientras se procesa uno se omiten, como con una cámara. Para depurar, la página puede tocar un sonido suave mientras alguien mira al robot. En un servidor GPU remoto, reenvíe el puerto con `ssh -N -L 8770:localhost:8770 user@gpu-server`.
+
+El servidor aligera el procesamiento de EAGLE para un vídeo en vivo:
+
+- las personas se siguen con YOLO pose;
+- los recuadros de la cabeza salen de los puntos clave de la pose, sin detector de caras;
+- los mapas de calor de la mirada se estiman con PaGE;
+- los puntos de mirada se suavizan sobre los últimos 0,1 s;
+- los objetivos se deciden y se dibujan con las reglas de EAGLE.
+
+Fotogramas procesados por segundo con `sample/robot.mp4` (tres personas):
+
+| GPU | Fotogramas por segundo |
+| --- | ---: |
+| RTX 3090 | unos 10 |
+| A100 | unos 13 |
+| L40S | unos 28 |
+
+En el modo **face**, el predeterminado, un objetivo es uno de los siguientes:
+
+- la cara de una persona (`person 2's face`);
+- el robot (`robot`);
+- `other`, para la mirada en cualquier otro lugar o fuera de la imagen.
+
+El modo **body** también indica partes del cuerpo, el propio cuerpo de quien mira y las direcciones fuera de pantalla de EAGLE. Los ID de persona vienen del seguidor y no están ligados a los participantes; asócielos a los participantes en el programa receptor, por ejemplo por sus recuadros. Un nuevo objetivo se anuncia cuando el anterior lleva `stable_frames` fotogramas procesados sin aparecer (3 por defecto).
+
+API para otros programas:
+
+| Endpoint | Contenido |
+| --- | --- |
+| `GET /events` | Server-Sent Events. `gaze`: cambios de objetivo e inicio y fin de la mirada mutua. `status`: estado y velocidad. Con `?frames=1`, también `frame`: el resultado completo de cada fotograma. |
+| `GET /state` | El resultado del último fotograma. |
+| `POST /frame` | Envía un fotograma JPEG o PNG cuando la fuente es `push`. La cabecera opcional `X-Timestamp` da el momento de captura en segundos. |
+| `POST /start`, `/pause`, `/config`, `/save`, `/reset`, `/shutdown` | Control, como lo usa la página. |
+
+Así son los eventos `gaze`:
+
+```json
+{"type": "gaze_shift", "gazer": "3",
+ "from": {"type": "person", "id": "2", "part": "face", "label": "person 2's face"},
+ "to": {"type": "robot", "id": "robot", "part": null, "label": "robot"},
+ "gazer_box": [0, 43, 378, 717], "gazer_face": [122, 120, 236, 257],
+ "message": "person 3 -> robot", "frame": 1618, "timestamp": 197.25, "latency_ms": 102.1}
+{"type": "mutual_gaze_end", "persons": ["2", "3"], "message": "persons 2 and 3 stop looking at each other",
+ "frame": 1618, "timestamp": 197.25, "latency_ms": 102.1}
+```
+
+```python
+import json, urllib.request
+
+with urllib.request.urlopen("http://127.0.0.1:8770/events") as stream:
+    for line in stream:
+        if line.startswith(b"data: "):
+            print(json.loads(line[6:]))
+```
+
+El motor también se puede usar sin el servidor, fotograma a fotograma:
+
+```python
+from eaglegaze.realtime import EngineConfig, RealtimeGazeEngine
+
+engine = RealtimeGazeEngine(EngineConfig(robot_box=(380, 285, 855, 724)))
+result = engine.process(frame_bgr, timestamp)  # personas, objetivos y eventos de este fotograma
+annotated = engine.render(frame_bgr)           # el fotograma dibujado como en los vídeos de EAGLE
+```
+
+Ejecute `eaglegaze-realtime --help` para ver todas las opciones. El servidor no tiene inicio de sesión propio, y la página puede abrir archivos del servidor por su ruta. Solo escucha en localhost; use un túnel SSH en lugar de abrir el puerto a la red.
+
 ## Puntos de entrada para desarrollo
 - [`app.py`](app.py)
   - interfaz de navegador local y lanzador

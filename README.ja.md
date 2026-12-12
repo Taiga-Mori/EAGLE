@@ -371,6 +371,94 @@ UI では [`config/botsort.yaml`](config/botsort.yaml) の以下の tracker 設�
 - `end_time`
 - `gaze`
 
+## リアルタイム視線サーバー
+
+`eaglegaze-realtime` は、ライブカメラの映像から1フレームずつ視線を推定し、誰が誰を見ているかを対話システムやロボットなどの別のプログラムに送ります。ブラウザのページで結果を表示し、設定も行えます。この機能は Python パッケージにのみ含まれ、デスクトップアプリには含まれません。
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/realtime_ja.png" alt="EAGLE リアルタイム視線サーバー" width="90%" />
+</p>
+
+```bash
+eaglegaze-realtime                                   # 入力と設定をブラウザで選ぶ
+eaglegaze-realtime --source 0                        # カメラ 0 ですぐに開始する
+eaglegaze-realtime --source sample/robot.mp4 --loop  # サンプル動画を実時間で再生する
+```
+
+起動すると URL（既定は http://127.0.0.1:8770）が表示されます。ページでは次のことができます。
+
+- 入力を選ぶ：サーバーのカメラ、動画ファイル、ストリーム URL、ブラウザのカメラ
+- サーバーの開始、一時停止、停止
+- 画像上をドラッグしてロボットの位置を指定する
+
+設定はすぐに反映されます。**保存** を押すと `~/.EAGLE/realtime_config.json`（`--config` を指定した場合はそのファイル）に書き込みます。`--source` か設定ファイルで入力を指定すると、起動と同時に処理を始めます。その場合もページで監視と設定変更ができます。動画ファイルは実際の速さで再生し、1フレームの処理中に過ぎたフレームはカメラと同じように飛ばします。デバッグ用に、誰かがロボットを見ている間、柔らかい音を鳴らすこともできます。リモートの GPU サーバーでは `ssh -N -L 8770:localhost:8770 user@gpu-server` でポートを転送してください。
+
+ライブ映像で動かすため、EAGLE の処理を次のように軽くしています。
+
+- 人物は YOLO pose で追跡する
+- 頭部の枠は姿勢キーポイントから求め、顔検出器は使わない
+- 視線ヒートマップは PaGE で推定する
+- 注視点は過去 0.1 秒で平滑化する
+- 注視対象の判定と描画は EAGLE と同じ規則で行う
+
+`sample/robot.mp4`（3人）での1秒あたりの処理フレーム数は次のとおりです。
+
+| GPU | フレーム/秒 |
+| --- | ---: |
+| RTX 3090 | 約 10 |
+| A100 | 約 13 |
+| L40S | 約 28 |
+
+既定の **face** モードでは、注視対象は次のいずれかです。
+
+- 人物の顔（`person 2's face`）
+- ロボット（`robot`）
+- `other`：それ以外の場所や画面外
+
+**body** モードでは、さらに体の部位、本人の体、EAGLE の画面外方向も返します。人物 ID はトラッカーが付けるもので、参加者には固定されていません。受け取る側で枠の位置などを使って参加者に対応づけてください。新しい注視対象は、それまでの対象が `stable_frames` フレーム（既定 3）続けて現れなかったときに通知します。
+
+外部プログラム向けの API:
+
+| エンドポイント | 内容 |
+| --- | --- |
+| `GET /events` | Server-Sent Events。`gaze`：注視対象の切り替わりと相互注視の開始・終了。`status`：状態と速度。`?frames=1` を付けると、全フレームの結果を `frame` でも送ります。 |
+| `GET /state` | 最新フレームの結果 |
+| `POST /frame` | 入力が `push` のときに JPEG/PNG のフレームを送ります。`X-Timestamp` ヘッダーで撮影時刻（秒）を指定できます。 |
+| `POST /start`, `/pause`, `/config`, `/save`, `/reset`, `/shutdown` | ページが使う操作用 API |
+
+`gaze` イベントの例：
+
+```json
+{"type": "gaze_shift", "gazer": "3",
+ "from": {"type": "person", "id": "2", "part": "face", "label": "person 2's face"},
+ "to": {"type": "robot", "id": "robot", "part": null, "label": "robot"},
+ "gazer_box": [0, 43, 378, 717], "gazer_face": [122, 120, 236, 257],
+ "message": "person 3 -> robot", "frame": 1618, "timestamp": 197.25, "latency_ms": 102.1}
+{"type": "mutual_gaze_end", "persons": ["2", "3"], "message": "persons 2 and 3 stop looking at each other",
+ "frame": 1618, "timestamp": 197.25, "latency_ms": 102.1}
+```
+
+```python
+import json, urllib.request
+
+with urllib.request.urlopen("http://127.0.0.1:8770/events") as stream:
+    for line in stream:
+        if line.startswith(b"data: "):
+            print(json.loads(line[6:]))
+```
+
+サーバーを使わず、エンジンを直接1フレームずつ呼ぶこともできます。
+
+```python
+from eaglegaze.realtime import EngineConfig, RealtimeGazeEngine
+
+engine = RealtimeGazeEngine(EngineConfig(robot_box=(380, 285, 855, 724)))
+result = engine.process(frame_bgr, timestamp)  # このフレームの人物・注視対象・イベント
+annotated = engine.render(frame_bgr)           # EAGLE の動画と同じ描画
+```
+
+すべてのオプションは `eaglegaze-realtime --help` で確認できます。サーバーにはログイン機能がなく、ページからサーバー上のファイルをパスで開けます。待ち受けるのは localhost だけです。ポートをネットワークに公開せず、SSH トンネルを使ってください。
+
 ## 開発用エントリポイント
 - [`app.py`](app.py)
   - ローカルブラウザ UI とランチャー
