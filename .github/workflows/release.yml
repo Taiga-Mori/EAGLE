@@ -1,4 +1,4 @@
-# A version tag publishes the Python package and attaches desktop app zips to a GitHub release.
+# A version tag publishes the Python package and creates a GitHub release.
 # PyPI Trusted Publisher: project eaglegaze, owner Taiga-Mori, repository EAGLE,
 # workflow release.yml, environment pypi.
 name: Release
@@ -46,14 +46,8 @@ jobs:
           path: dist/
       - uses: pypa/gh-action-pypi-publish@release/v1
 
-  desktop:
-    uses: ./.github/workflows/build-desktop.yml
-    permissions:
-      contents: read
-
   github-release:
-    needs: [publish, desktop]
-    if: always() && needs.publish.result == 'success'
+    needs: publish
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -63,12 +57,6 @@ jobs:
         with:
           name: dist
           path: dist/
-      - uses: actions/download-artifact@v4
-        continue-on-error: true
-        with:
-          pattern: EAGLE-*
-          path: dist/
-          merge-multiple: true
       - name: Create release or attach files
         env:
           GH_TOKEN: ${{ github.token }}
