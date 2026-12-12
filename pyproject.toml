@@ -7,7 +7,7 @@ name = "eaglegaze"
 description = "EAGLE gaze labeling desktop application"
 readme = "README.md"
 license = "AGPL-3.0-or-later"
-license-files = ["LICENSE"]
+license-files = ["LICENSE", "NOTICE"]
 requires-python = ">=3.10"
 dynamic = ["version", "dependencies"]
 

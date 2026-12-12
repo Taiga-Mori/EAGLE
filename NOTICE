@@ -1,0 +1,10 @@
+EAGLE
+Copyright (C) 2026 EAGLE contributors
+
+The EAGLE application and source code are licensed under the GNU Affero
+General Public License, version 3 or any later version (AGPL-3.0-or-later).
+The full license text is in LICENSE.
+
+Bundled third-party code retains its own notices and licenses. In particular,
+the RetinaFace inference code has an MIT license in
+eaglegaze/_retinaface/LICENSE.
