@@ -1,10 +1,10 @@
 ## PyPI 公開
 
-PyPI の「保留中の Trusted Publisher」に、プロジェクト名 `eaglegaze`、GitHub 所有者 `Taiga-Mori`、リポジトリ `EAGLE`、ワークフロー `release.yml`、Environment `pypi` を登録します。GitHub 側にも `pypi` Environment を作成します。設定後、`eaglegaze/__init__.py` のバージョンに一致するタグ（例: `v0.1.0`）をプッシュすると、PANDA と同様に PyPI 公開、macOS／Windows アプリのビルド、GitHub Release の作成が行われます。初回公開時に PyPI プロジェクトが作成されます。
+PyPI への公開には Trusted Publisher を使用します。`eaglegaze/__init__.py` のバージョンに一致するタグをプッシュすると、PyPI 公開と GitHub Release の作成が行われます。macOS／Windows アプリのビルドは別のワークフローで実行します。
 
 ## ブラウザ UI とデスクトップアプリ
 
-`python -m pip install .` の後に `eaglegaze`（または `python app.py`）を実行します。ブラウザが開かない場合は http://127.0.0.1:8765 を開いてください。コンテナやリモート環境では `--host 0.0.0.0 --no-browser` を指定します。ローカルファイルを参照できるため、公開範囲は信頼できる利用者に限定してください。
+`python -m pip install eaglegaze` の後に `eaglegaze`（ソースからは `python app.py` も可）を実行します。ブラウザが開かない場合は http://127.0.0.1:8765 を開いてください。コンテナやリモート環境では `--host 0.0.0.0 --no-browser` を指定します。ローカルファイルを参照できるため、公開範囲は信頼できる利用者に限定してください。
 
 独立したアプリ窓で使う場合は `python -m pip install ".[desktop]"` の後に `eaglegaze-app` を実行します。macOS の `.app` は macOS 上、Windows アプリは Windows 上で、`python -m pip install ".[desktop]" pyinstaller` と `python -m PyInstaller --noconfirm eagle.spec` を実行してビルドします。成果物は `dist/` にできます。GitHub Actions の `build-desktop.yml` でも両 OS の成果物を生成できます。モデルは初回使用時に `~/.EAGLE/` へダウンロードされます。署名と公証には各 OS の証明書が別途必要です。
 
@@ -409,9 +409,9 @@ results = eagle.run_all()
 - 最終的な確認と修正の責任はユーザーにあります。
 
 ## ライセンス
-このプロジェクトは `AGPL-3.0-or-later` でライセンスされています。リポジトリのライセンス本文は [LICENSE](LICENSE) を参照してください。
+EAGLE のアプリ本体とソースコードは `AGPL-3.0-or-later` でライセンスされており、その条件に従えば商用・非商用のどちらにも利用できます。ライセンス本文は [LICENSE](LICENSE) を参照してください。EAGLE を利用した成果を発表する際は、[引用情報](CITATION.cff) に従って EAGLE を引用してください。
 
-実行時にダウンロードするモデルには、それぞれのライセンスが適用されます。
+モデルのコードと重みには、それぞれのライセンスが適用されます。EAGLE 本体の商用利用が認められていても、モデルの商用利用まで認められるわけではありません。初期設定のモデルも含め、使用する各モデルの条件を確認してください。実行時にダウンロードするモデルの主な条件は以下のとおりです。
 
 - GAZELLE、GAZELLE-DINOv3、PaGE のコードと重み: MIT License。
 - GAZELLE-DINOv3 と PaGE の重みは DINOv3 を含む、またはそれに由来するため、[DINOv3 License](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md) も適用されます（再配布時のライセンス同梱、論文での DINOv3 使用の明記、軍事利用の禁止など）。

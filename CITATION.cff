@@ -1,0 +1,10 @@
+cff-version: 1.2.0
+message: "If you use EAGLE in published work, please cite this software."
+type: software
+title: "EAGLE: End-to-end Automatic Gaze LabEling"
+authors:
+  - family-names: Mori
+    given-names: Taiga
+repository-code: "https://github.com/Taiga-Mori/EAGLE"
+url: "https://pypi.org/project/eaglegaze/"
+license: AGPL-3.0-or-later

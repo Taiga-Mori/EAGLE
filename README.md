@@ -1,6 +1,6 @@
 ## Browser UI and desktop builds
 
-Install with `python -m pip install .` and run `eaglegaze` (or `python app.py`). Open http://127.0.0.1:8765 if the browser does not open automatically. Use `--host 0.0.0.0 --no-browser` for a container or remote machine; restrict access to trusted users because the interface can read local files.
+Install with `python -m pip install eaglegaze` and run `eaglegaze` (or `python app.py` from the source checkout). Open http://127.0.0.1:8765 if the browser does not open automatically. Use `--host 0.0.0.0 --no-browser` for a container or remote machine; restrict access to trusted users because the interface can read local files.
 
 For a standalone app window, run `python -m pip install ".[desktop]"` and `eaglegaze-app`. Build a native macOS `.app` or Windows application **on that OS** with `python -m pip install ".[desktop]" pyinstaller` followed by `python -m PyInstaller --noconfirm eagle.spec`. The result is in `dist/`. GitHub Actions workflow `build-desktop.yml` can build both artifacts. Model weights download on first use and are stored in `~/.EAGLE/`. These builds are unsigned; macOS notarization and Windows code signing require your own certificates.
 
@@ -466,10 +466,9 @@ results = eagle.run_all()
 - Final responsibility for review and correction remains with the user.
 
 ## License
-This project is licensed under `AGPL-3.0-or-later`.
-See [LICENSE](https://github.com/Taiga-Mori/EAGLE/blob/main/LICENSE) for the repository license text.
+The EAGLE application and its source code are licensed under `AGPL-3.0-or-later`, which permits commercial as well as non-commercial use subject to its terms. See [LICENSE](https://github.com/Taiga-Mori/EAGLE/blob/main/LICENSE). When reporting work that uses EAGLE, please cite EAGLE using the repository's [citation information](https://github.com/Taiga-Mori/EAGLE/blob/main/CITATION.cff).
 
-Models downloaded at run time are distributed under their own licenses:
+Model code and weights have their own licenses. Commercial use of the EAGLE application does not grant commercial-use rights to any model; check the terms of each model you use, including the default models. Models downloaded at run time are distributed under their own licenses:
 
 - GAZELLE, GAZELLE-DINOv3, and PaGE code and weights: MIT License.
 - GAZELLE-DINOv3 and PaGE weights include or are derived from DINOv3, so the [DINOv3 License](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md) also applies (e.g., include the license when redistributing, acknowledge DINOv3 in publications, no military use).

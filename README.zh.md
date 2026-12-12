@@ -395,9 +395,9 @@ results = eagle.run_all()
 - 最终审查和修正责任由用户承担。
 
 ## 许可证
-本项目采用 `AGPL-3.0-or-later` 许可证。仓库许可证正文见 [LICENSE](LICENSE)。
+EAGLE 应用本体及源代码采用 `AGPL-3.0-or-later` 许可证，遵守其条款即可用于商业或非商业用途。许可证全文见 [LICENSE](LICENSE)。发表使用 EAGLE 的成果时，请按照[引用信息](CITATION.cff)引用 EAGLE。
 
-运行时下载的模型适用各自的许可证：
+模型代码和权重适用各自的许可证。EAGLE 本体允许商业使用，并不代表模型也允许商业使用；请核对所用每个模型（包括默认模型）的条款。运行时下载的模型主要受以下条款约束：
 
 - GAZELLE、GAZELLE-DINOv3 和 PaGE 的代码与权重：MIT License。
 - GAZELLE-DINOv3 和 PaGE 的权重包含或源自 DINOv3，因此还适用 [DINOv3 License](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md)（例如再分发时附带许可证、在论文中注明使用 DINOv3、禁止军事用途）。

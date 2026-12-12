@@ -395,9 +395,9 @@ results = eagle.run_all()
 - La responsabilidad final de revisión y corrección permanece con el usuario.
 
 ## Licencia
-Este proyecto está licenciado bajo `AGPL-3.0-or-later`. Consulta [LICENSE](LICENSE) para el texto de licencia del repositorio.
+La aplicación EAGLE y su código fuente se ofrecen bajo `AGPL-3.0-or-later`, que permite usos comerciales y no comerciales sujetos a sus condiciones. Consulta [LICENSE](LICENSE). Al publicar trabajos realizados con EAGLE, cita EAGLE según la [información de cita](CITATION.cff).
 
-Los modelos descargados en tiempo de ejecución se distribuyen bajo sus propias licencias:
+El código y los pesos de los modelos tienen sus propias licencias. El permiso de uso comercial de EAGLE no concede ese permiso para los modelos; comprueba las condiciones de cada modelo utilizado, incluidos los predeterminados. Los modelos descargados en tiempo de ejecución se distribuyen bajo sus propias licencias:
 
 - Código y pesos de GAZELLE, GAZELLE-DINOv3 y PaGE: MIT License.
 - Los pesos de GAZELLE-DINOv3 y PaGE incluyen o derivan de DINOv3, por lo que también se aplica la [DINOv3 License](https://github.com/facebookresearch/dinov3/blob/main/LICENSE.md) (por ejemplo, incluir la licencia al redistribuir, mencionar DINOv3 en publicaciones y no usarlo con fines militares).

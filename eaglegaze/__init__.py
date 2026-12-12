@@ -1,5 +1,5 @@
 """EAGLE gaze analysis package."""
-__version__ = "0.1.0"
+__version__ = "0.1.1"
 
 import os
 os.environ.setdefault("OPENCV_FFMPEG_LOGLEVEL", "8")
