@@ -49,6 +49,14 @@ def self_test(report):
         missing = [name for name in ('index.html', 'app.js', 'i18n.js', 'help.js', 'style.css') if not (STATIC / name).is_file()]
         if missing:
             raise FileNotFoundError(', '.join(missing))
+        vendor_license = STATIC.parent / '_retinaface' / 'LICENSE'
+        if not vendor_license.is_file():
+            raise FileNotFoundError(vendor_license)
+        if hasattr(sys, '_MEIPASS'):
+            for name in ('LICENSE', 'NOTICE'):
+                path = Path(sys._MEIPASS) / name
+                if not path.is_file():
+                    raise FileNotFoundError(path)
         from .paths import PathManager
         path = PathManager().get().botsort_template_path
         if not path.is_file():

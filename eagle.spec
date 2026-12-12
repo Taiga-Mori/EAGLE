@@ -4,7 +4,8 @@ from pathlib import Path
 from PyInstaller.utils.hooks import collect_all, collect_data_files
 
 root = Path(SPECPATH)
-datas = [(str(root / 'assets'), 'assets')]
+datas = [(str(root / 'assets'), 'assets'),
+         (str(root / 'LICENSE'), '.'), (str(root / 'NOTICE'), '.')]
 binaries = []
 hiddenimports = ['eaglegaze.web', 'eaglegaze.desktop', 'lap']
 for package in ('mediapipe', 'torchvision', 'transformers', 'onnxruntime', 'timm'):
