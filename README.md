@@ -11,15 +11,15 @@ For a standalone app window, run `python -m pip install ".[desktop]"` and `eagle
 
 
 <p align="center">
-  <img src="assets/icon_name_trans.png" alt="EAGLE app icon" width="280" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/icon_name_trans.png" alt="EAGLE app icon" width="280" />
 </p>
 
 ## Languages
 
-- [English](README.md)
-- [日本語](README.ja.md)
-- [简体中文](README.zh.md)
-- [Español](README.es.md)
+- [English](https://github.com/Taiga-Mori/EAGLE/blob/main/README.md)
+- [日本語](https://github.com/Taiga-Mori/EAGLE/blob/main/README.ja.md)
+- [简体中文](https://github.com/Taiga-Mori/EAGLE/blob/main/README.zh.md)
+- [Español](https://github.com/Taiga-Mori/EAGLE/blob/main/README.es.md)
 
 ## Overview
 EAGLE is a local browser gaze annotation support tool for image and video analysis. It combines:
@@ -35,14 +35,14 @@ EAGLE is an annotation assistance tool, not guaranteed ground truth. You must re
 
 ## Example Outputs
 <p align="center">
-  <img src="assets/book.gif" alt="EAGLE example output: book" width="31%" />
-  <img src="assets/interview.gif" alt="EAGLE example output: interview" width="31%" />
-  <img src="assets/three.gif" alt="EAGLE example output: three people" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/book.gif" alt="EAGLE example output: book" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/interview.gif" alt="EAGLE example output: interview" width="31%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/three.gif" alt="EAGLE example output: three people" width="31%" />
 </p>
 
 ## GUI Example
 <p align="center">
-  <img src="assets/GUI.png" alt="EAGLE GUI example" width="90%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/GUI.png" alt="EAGLE GUI example" width="90%" />
 </p>
 
 ## What The Current System Does
@@ -204,7 +204,7 @@ Important:
 - Internally, target FPS values are converted to frame strides from the source FPS.
 
 ### BoT-SORT
-The UI exposes these tracker settings from [`config/botsort.yaml`](config/botsort.yaml):
+The UI exposes these tracker settings from [`config/botsort.yaml`](https://github.com/Taiga-Mori/EAGLE/blob/main/config/botsort.yaml):
 
 - `track_high_thresh`
 - `track_low_thresh`
@@ -424,11 +424,9 @@ To fine-tune GAZELLE on your own data:
 - Architecture: Must have the same input/output signature as the official model
 
 ## Development Entry Points
-- [`app.py`](app.py)
+- [`app.py`](https://github.com/Taiga-Mori/EAGLE/blob/main/app.py)
   - local browser UI and launcher
-- [`main.py`](main.py)
-  - Minimal local smoke-test entry point
-- [`eaglegaze/pipeline.py`](eaglegaze/pipeline.py)
+- [`eaglegaze/pipeline.py`](https://github.com/Taiga-Mori/EAGLE/blob/main/eaglegaze/pipeline.py)
   - Main Python API facade
 
 Minimal code usage:
@@ -469,7 +467,7 @@ results = eagle.run_all()
 
 ## License
 This project is licensed under `AGPL-3.0-or-later`.
-See [LICENSE](LICENSE) for the repository license text.
+See [LICENSE](https://github.com/Taiga-Mori/EAGLE/blob/main/LICENSE) for the repository license text.
 
 Models downloaded at run time are distributed under their own licenses:
 
