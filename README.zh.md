@@ -38,6 +38,23 @@ EAGLE 是标注辅助工具，并不保证输出就是真实标注。在用于�
   <img src="assets/GUI.png" alt="EAGLE GUI example" width="90%" />
 </p>
 
+## 快速开始
+
+安装 Python 3.10 或更高版本，然后安装 EAGLE 并启动本地浏览器界面：
+
+```bash
+python -m pip install eaglegaze
+eaglegaze
+```
+
+`eaglegaze` 会显示 URL 并打开浏览器。在远程服务器上使用 `--no-browser`，通过 SSH 转发端口。界面可以访问本地文件，因此仅允许可信用户连接。模型权重在首次需要时下载到 `~/.EAGLE/`。
+
+### 桌面应用
+
+macOS（Apple Silicon）和 Windows 的预构建应用可从 [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases) 获取。下载 zip、解压并打开 EAGLE。应用尚未签名，首次启动时系统可能显示警告。
+
+`python -m pip install "eaglegaze[desktop]"` 会添加 `eaglegaze-app`，用于在独立窗口中打开 EAGLE。若要从源码构建包含 Python 和依赖项的应用，请在目标系统上运行 `python -m pip install ".[desktop]" pyinstaller` 和 `python -m PyInstaller --noconfirm eagle.spec`。GitHub Actions 会构建并自检两个平台的应用。
+
 ## 当前系统的功能
 对于每个输入图像或视频，当前流程可以：
 
@@ -60,8 +77,8 @@ EAGLE 是标注辅助工具，并不保证输出就是真实标注。在用于�
 
 - https://github.com/Taiga-Mori/EAGLE/releases
 
-## 安装
-创建虚拟环境并安装依赖：
+## 从源码开发
+若要修改代码，请在源码目录中创建虚拟环境并安装依赖：
 
 ```bash
 python -m venv venv
@@ -77,8 +94,8 @@ pip install -r requirements.txt
 pip install -r requirements-colab.txt
 ```
 
-## 启动应用
-推荐方式：
+## 从源码启动
+在源码目录中运行：
 
 ```bash
 python app.py

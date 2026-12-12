@@ -38,6 +38,23 @@ EAGLE es una herramienta de asistencia para anotación, no una fuente garantizad
   <img src="assets/GUI.png" alt="EAGLE GUI example" width="90%" />
 </p>
 
+## Inicio rápido
+
+Instala Python 3.10 o posterior, instala EAGLE y abre su interfaz local:
+
+```bash
+python -m pip install eaglegaze
+eaglegaze
+```
+
+`eaglegaze` muestra la URL y abre el navegador. En un servidor remoto, usa `--no-browser` y reenvía el puerto por SSH. La interfaz puede leer archivos locales, así que limita el acceso a usuarios de confianza. Los pesos de los modelos se descargan cuando se necesitan por primera vez a `~/.EAGLE/`.
+
+### Aplicación de escritorio
+
+Las aplicaciones preparadas para macOS (Apple Silicon) y Windows están disponibles en [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases). Descarga el zip, descomprímelo y abre EAGLE. Las aplicaciones no están firmadas, por lo que el sistema puede mostrar un aviso al abrirlas por primera vez.
+
+`python -m pip install "eaglegaze[desktop]"` añade `eaglegaze-app`, que abre EAGLE en una ventana independiente. Para compilar una aplicación con Python y sus dependencias desde el código fuente, ejecuta `python -m pip install ".[desktop]" pyinstaller` y `python -m PyInstaller --noconfirm eagle.spec` en el sistema de destino. GitHub Actions compila y comprueba ambas aplicaciones.
+
 ## Qué hace el sistema actual
 Para cada imagen o video de entrada, el pipeline actual puede:
 
@@ -60,8 +77,8 @@ Los paquetes precompilados de la aplicación están disponibles en GitHub Releas
 
 - https://github.com/Taiga-Mori/EAGLE/releases
 
-## Configuración
-Crea un entorno virtual e instala las dependencias:
+## Desarrollo desde el código fuente
+Para modificar el código, crea un entorno virtual en el repositorio e instala las dependencias:
 
 ```bash
 python -m venv venv
@@ -77,8 +94,8 @@ En Google Colab (Python 3.12), instala en su lugar los requisitos con versiones 
 pip install -r requirements-colab.txt
 ```
 
-## Iniciar la aplicación
-Recomendado:
+## Iniciar desde el código fuente
+Ejecuta en el repositorio:
 
 ```bash
 python app.py

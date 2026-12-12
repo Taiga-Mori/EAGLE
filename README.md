@@ -1,9 +1,3 @@
-## Browser UI and desktop builds
-
-Install with `python -m pip install eaglegaze` and run `eaglegaze` (or `python app.py` from the source checkout). Open http://127.0.0.1:8765 if the browser does not open automatically. Use `--host 0.0.0.0 --no-browser` for a container or remote machine; restrict access to trusted users because the interface can read local files.
-
-For a standalone app window, run `python -m pip install ".[desktop]"` and `eaglegaze-app`. Build a native macOS `.app` or Windows application **on that OS** with `python -m pip install ".[desktop]" pyinstaller` followed by `python -m PyInstaller --noconfirm eagle.spec`. The result is in `dist/`. GitHub Actions workflow `build-desktop.yml` can build both artifacts. Model weights download on first use and are stored in `~/.EAGLE/`. These builds are unsigned; macOS notarization and Windows code signing require your own certificates.
-
 # EAGLE
 <p align="center">
   <em><strong>E</strong>nd-to-end <strong>A</strong>utomatic <strong>G</strong>aze <strong>L</strong>ab<strong>E</strong>ling tool for interaction studies</em>
@@ -45,6 +39,23 @@ EAGLE is an annotation assistance tool, not guaranteed ground truth. You must re
   <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/GUI.png" alt="EAGLE GUI example" width="90%" />
 </p>
 
+## Quick start
+
+Install Python 3.10 or newer, then install EAGLE and start its local browser UI:
+
+```bash
+python -m pip install eaglegaze
+eaglegaze
+```
+
+`eaglegaze` prints its URL and opens the browser. Use `--no-browser` on a remote server and forward the port over SSH. The interface can read local files, so keep it accessible only to trusted users. Model weights download when first needed and are stored in `~/.EAGLE/`.
+
+### Desktop app
+
+Ready-made apps for macOS (Apple Silicon) and Windows are available from [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases). Download the zip, unpack it, and open EAGLE. The apps are unsigned, so macOS or Windows may show a warning on first launch.
+
+`python -m pip install "eaglegaze[desktop]"` adds `eaglegaze-app`, which opens EAGLE in its own window. To build an app with Python and its dependencies included, run `python -m pip install ".[desktop]" pyinstaller` and `python -m PyInstaller --noconfirm eagle.spec` from a source checkout on the target OS. GitHub Actions builds and self-tests both apps.
+
 ## What The Current System Does
 For each input image or video, the current pipeline can:
 
@@ -67,8 +78,8 @@ Prebuilt application bundles are available from GitHub Releases:
 
 - https://github.com/Taiga-Mori/EAGLE/releases
 
-## Setup
-Create a virtual environment and install dependencies:
+## Development from source
+To work on the code, create a virtual environment and install dependencies from a source checkout:
 
 ```bash
 python -m venv venv
@@ -84,8 +95,8 @@ On Google Colab (Python 3.12), install the Colab-specific pinned requirements in
 pip install -r requirements-colab.txt
 ```
 
-## Launching The App
-Recommended:
+## Launching from source
+From the source checkout:
 
 ```bash
 python app.py

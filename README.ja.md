@@ -1,13 +1,3 @@
-## PyPI 公開
-
-PyPI への公開には Trusted Publisher を使用します。`eaglegaze/__init__.py` のバージョンに一致するタグをプッシュすると、PyPI 公開と GitHub Release の作成が行われます。macOS／Windows アプリのビルドは別のワークフローで実行します。
-
-## ブラウザ UI とデスクトップアプリ
-
-`python -m pip install eaglegaze` の後に `eaglegaze`（ソースからは `python app.py` も可）を実行します。ブラウザが開かない場合は http://127.0.0.1:8765 を開いてください。コンテナやリモート環境では `--host 0.0.0.0 --no-browser` を指定します。ローカルファイルを参照できるため、公開範囲は信頼できる利用者に限定してください。
-
-独立したアプリ窓で使う場合は `python -m pip install ".[desktop]"` の後に `eaglegaze-app` を実行します。macOS の `.app` は macOS 上、Windows アプリは Windows 上で、`python -m pip install ".[desktop]" pyinstaller` と `python -m PyInstaller --noconfirm eagle.spec` を実行してビルドします。成果物は `dist/` にできます。GitHub Actions の `build-desktop.yml` でも両 OS の成果物を生成できます。モデルは初回使用時に `~/.EAGLE/` へダウンロードされます。署名と公証には各 OS の証明書が別途必要です。
-
 # EAGLE
 <p align="center">
   <em><strong>E</strong>nd-to-end <strong>A</strong>utomatic <strong>G</strong>aze <strong>L</strong>ab<strong>E</strong>ling tool for interaction studies</em>
@@ -48,6 +38,23 @@ EAGLE はアノテーション支援ツールであり、正解データを保�
   <img src="assets/GUI.png" alt="EAGLE GUI example" width="90%" />
 </p>
 
+## クイックスタート
+
+Python 3.10 以降を用意し、EAGLE をインストールしてブラウザ UI を起動します。
+
+```bash
+python -m pip install eaglegaze
+eaglegaze
+```
+
+`eaglegaze` は URL を表示し、ブラウザを開きます。リモートサーバーでは `--no-browser` を使い、SSH でポートを転送してください。UI はローカルファイルを参照できるため、信頼できる利用者だけがアクセスできるようにしてください。モデルの重みは初めて必要になったときに `~/.EAGLE/` へダウンロードされます。
+
+### デスクトップアプリ
+
+macOS（Apple Silicon）と Windows のビルド済みアプリは [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases) から入手できます。zip をダウンロードして展開し、EAGLE を起動してください。アプリは未署名のため、初回起動時に OS の警告が表示される場合があります。
+
+`python -m pip install "eaglegaze[desktop]"` で `eaglegaze-app` が追加され、ブラウザとは別のアプリ窓で開けます。Python と依存関係を含むアプリをソースから作る場合は、対象 OS 上で `python -m pip install ".[desktop]" pyinstaller` と `python -m PyInstaller --noconfirm eagle.spec` を実行します。GitHub Actions でも両 OS のアプリをビルドし、自己診断します。
+
 ## 現在のシステムでできること
 入力画像または動画ごとに、現在のパイプラインは次を実行できます。
 
@@ -70,8 +77,8 @@ EAGLE はアノテーション支援ツールであり、正解データを保�
 
 - https://github.com/Taiga-Mori/EAGLE/releases
 
-## セットアップ
-仮想環境を作成して依存関係をインストールします。
+## ソースからの開発
+コードを編集する場合は、チェックアウト内で仮想環境を作成して依存関係をインストールします。
 
 ```bash
 python -m venv venv
@@ -87,8 +94,8 @@ Google Colab（Python 3.12）では、代わりに Colab 用にバージョン�
 pip install -r requirements-colab.txt
 ```
 
-## アプリの起動
-推奨:
+## ソースからの起動
+チェックアウト内で実行します:
 
 ```bash
 python app.py
