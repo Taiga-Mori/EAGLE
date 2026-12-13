@@ -23,7 +23,7 @@ a = Analysis([str(root / 'packaging' / 'EAGLE.py')], pathex=[str(root)],
     binaries=binaries, datas=datas, hiddenimports=hiddenimports,
     excludes=['eaglegaze.realtime'], noarchive=False)
 pyz = PYZ(a.pure)
-icon = str(root / 'assets' / ('icon_trans.icns' if sys.platform == 'darwin' else 'icon_trans.ico'))
+icon = str(root / 'assets' / ('icon.icns' if sys.platform == 'darwin' else 'icon.ico'))
 exe = EXE(pyz, a.scripts, [], exclude_binaries=True, name='EAGLE', console=False, icon=icon)
 coll = COLLECT(exe, a.binaries, a.datas, strip=False, upx=False, name='EAGLE')
 if sys.platform == 'darwin':

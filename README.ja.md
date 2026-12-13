@@ -35,7 +35,7 @@ EAGLE はアノテーション支援ツールであり、正解データを保�
 
 ## GUI例
 <p align="center">
-  <img src="assets/GUI.png" alt="EAGLE GUI example" width="90%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-interface-ja.png" alt="EAGLE GUI example" width="90%" />
 </p>
 
 ## クイックスタート
@@ -131,16 +131,30 @@ python app.py
 - 現在のユーザーが `~/.EAGLE/` に書き込めること
 
 ## アプリのワークフロー
-1. `python app.py` でアプリを起動します。
-2. `Input file` を設定します。
-   - macOS/Windows: `Browse` をクリックします。
-   - Linux/Docker: `Container File Browser` を使うか、マウント済みパスを入力します。
-3. 入力画像または動画を 1 つ選択します。
-4. 検出されたメディア種別を確認します。
-5. 必要に応じて `Output folder name` を編集します。
-6. 必要に応じて `Detailed Settings` を開きます。
-7. `Run Pipeline` をクリックします。
-8. 最後に表示される出力パスを確認します。
+
+### 1. 入力と出力を選ぶ
+
+![手順1：入力と出力を選ぶ](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step1-ja.png)
+
+EAGLE を動かしているマシン上の画像・動画のパスを入力するか、**参照** から選びます。動画ならプレビューが表示されます。出力フォルダには、入力のパスから拡張子を除いたものが自動で入ります。必要なら変更してください。デバイス（NVIDIA の GPU、Apple シリコン、CPU）は自動で検出されます。
+
+### 2. 必要なら設定を変える
+
+![手順2：必要なら設定を変える](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step2-ja.png)
+
+**詳細設定** には、動画のサンプリング・人物・オブジェクト・顔・視線などの段階ごとに設定がまとまっています。各グループの **?** で設定の説明を表示できます。多くの録画では既定値のままで使えます。詳しくは「[主な設定](#主な設定)」を見てください。
+
+### 3. 解析を実行する
+
+![手順3：解析を実行する](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step3-ja.png)
+
+**解析を実行** で解析が始まり、進行状況のバーにいまの段階が表示されます。各段階は結果をキャッシュするので、設定を変えて再実行すると、設定が変わっていない段階は再利用されます。
+
+### 4. 結果を確認する
+
+![手順4：結果を確認する](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step4-ja.png)
+
+解析が終わると、かかった時間と出力ファイルが表示されます。出力ファイルは、人物・オブジェクト・顔・視線の CSV、ELAN 用のアノテーション CSV、注視先を描いた動画です。その下の要約には、段階ごとの処理時間と人数が出ます。詳しくは「[出力ファイル](#出力ファイル)」を見てください。
 
 出力ディレクトリの挙動:
 
@@ -376,7 +390,7 @@ UI では [`config/botsort.yaml`](config/botsort.yaml) の以下の tracker 設�
 `eaglegaze-realtime` は、ライブカメラの映像から1フレームずつ視線を推定し、誰が誰を見ているかを対話システムやロボットなどの別のプログラムに送ります。ブラウザのページで結果を表示し、設定も行えます。この機能は Python パッケージにのみ含まれ、デスクトップアプリには含まれません。
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/realtime_ja.png" alt="EAGLE リアルタイム視線サーバー" width="90%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-interface-ja.png" alt="EAGLE リアルタイム視線サーバー" width="90%" />
 </p>
 
 ```bash
@@ -392,6 +406,20 @@ eaglegaze-realtime --source sample/robot.mp4 --loop  # サンプル動画を実�
 - 画像上をドラッグしてロボットの位置を指定する
 
 設定はすぐに反映されます。**保存** を押すと `~/.EAGLE/realtime_config.json`（`--config` を指定した場合はそのファイル）に書き込みます。`--source` か設定ファイルで入力を指定すると、起動と同時に処理を始めます。その場合もページで監視と設定変更ができます。動画ファイルは実際の速さで再生し、1フレームの処理中に過ぎたフレームはカメラと同じように飛ばします。デバッグ用に、誰かがロボットを見ている間、柔らかい音を鳴らすこともできます。リモートの GPU サーバーでは `ssh -N -L 8770:localhost:8770 user@gpu-server` でポートを転送してください。
+
+### ページの使い方
+
+![リアルタイム 手順1：入力元を選んで開始する](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-step1-ja.png)
+
+入力元の種類を選び、カメラの番号・ファイルのパス・URL を指定して **開始** を押します。動画ファイルはループ再生もできます。**中断** を押すと、サーバーを止めずに処理だけを止めます。
+
+![リアルタイム 手順2：ロボットの枠と判定の対象を決める](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-step2-ja.png)
+
+映像の上でロボットを囲むようにドラッグします。注視点がこの枠に入ると、ロボットを見ていると判定します。**判定の対象** では「顔・ロボット・その他」と、体の部位も含める判定を切り替えられます。
+
+![リアルタイム 手順3：注視先とイベントを見る](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-step3-ja.png)
+
+映像には、EAGLE と同じ描き方で各人物の注視点と注視先が表示されます。表には人物ごとのいまの注視先が、ログには他のプログラムが `/events` で受け取るものと同じイベントが並びます。**デバッグ** では、誰かがロボットを見ている間に音を鳴らせます。**設定を保存** で、次回の起動にも同じ設定を使えます。
 
 ライブ映像で動かすため、EAGLE の処理を次のように軽くしています。
 

@@ -35,7 +35,7 @@ EAGLE 是标注辅助工具，并不保证输出就是真实标注。在用于�
 
 ## GUI 示例
 <p align="center">
-  <img src="assets/GUI.png" alt="EAGLE GUI example" width="90%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-interface-zh.png" alt="EAGLE GUI example" width="90%" />
 </p>
 
 ## 快速开始
@@ -127,16 +127,30 @@ python app.py
 - 当前用户是否可以写入 `~/.EAGLE/`
 
 ## 应用工作流
-1. 使用 `python app.py` 启动应用。
-2. 设置 `Input file`：
-   - macOS/Windows：点击 `Browse`。
-   - Linux/Docker：使用 `Container File Browser`，或输入已挂载路径。
-3. 选择一个输入图像或视频。
-4. 确认检测到的媒体类型。
-5. 如有需要，编辑 `Output folder name`。
-6. 如有需要，打开 `Detailed Settings`。
-7. 点击 `Run Pipeline`。
-8. 查看最后显示的输出路径。
+
+### 1. 选择输入和输出
+
+![步骤 1：选择输入和输出](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step1-zh.png)
+
+输入运行 EAGLE 的机器上图像或视频的路径，或点击 **浏览** 选择。如果是视频，会显示预览。输出文件夹会自动填入去掉扩展名的输入路径，需要时可以修改。设备（NVIDIA GPU、Apple 芯片或 CPU）会自动检测。
+
+### 2. 需要时修改设置
+
+![步骤 2：需要时修改设置](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step2-zh.png)
+
+**详细设置** 按阶段（视频采样、人物、物体、人脸、视线等）分组。点击各组旁边的 **?** 可以查看设置说明。大多数录像使用默认值即可，详见“[主要设置](#主要设置)”。
+
+### 3. 运行分析
+
+![步骤 3：运行分析](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step3-zh.png)
+
+点击 **运行分析** 开始分析，进度条显示当前阶段。每个阶段都会缓存结果，因此修改设置后再次运行时，设置未变的阶段会被复用。
+
+### 4. 查看结果
+
+![步骤 4：查看结果](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step4-zh.png)
+
+分析结束后，页面会显示所用时间和输出文件：人物、物体、人脸和视线的 CSV 文件，供 ELAN 使用的标注 CSV，以及标注视频。下方的摘要给出各阶段的耗时和人数，详见“[输出文件](#输出文件)”。
 
 输出目录行为：
 
@@ -372,7 +386,7 @@ UI 暴露了 [`config/botsort.yaml`](config/botsort.yaml) 中的这些 tracker �
 `eaglegaze-realtime` 从实时摄像头画面中逐帧估计视线，并把谁在看谁发送给其他程序，例如对话系统或机器人。浏览器页面显示结果，也用于设置。该功能只包含在 Python 包中，桌面应用中没有。
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/realtime_zh.png" alt="EAGLE 实时视线服务器" width="90%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-interface-zh.png" alt="EAGLE 实时视线服务器" width="90%" />
 </p>
 
 ```bash
@@ -388,6 +402,20 @@ eaglegaze-realtime --source sample/robot.mp4 --loop  # 按实际速度播放示�
 - 在图像上拖动以标出机器人的位置。
 
 设置会立即生效。点击 **保存** 会写入 `~/.EAGLE/realtime_config.json`（如果指定了 `--config`，则写入该文件）。如果通过 `--source` 或配置文件指定了输入，启动后会立即开始处理，页面仍可用于监视和修改设置。视频文件按实际速度播放；处理一帧期间经过的帧会像摄像头一样被跳过。调试时，页面可以在有人看机器人期间播放柔和的提示音。在远程 GPU 服务器上，请用 `ssh -N -L 8770:localhost:8770 user@gpu-server` 转发端口。
+
+### 页面的使用方法
+
+![实时 步骤 1：选择输入并开始](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-step1-zh.png)
+
+选择输入类型，指定摄像头编号、文件路径或 URL，然后点击 **开始**。视频文件可以循环播放。**暂停** 只停止处理，不会停止服务器。
+
+![实时 步骤 2：标出机器人并选择注视目标](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-step2-zh.png)
+
+在图像上拖动，框出机器人。注视点落在这个框内时，判定为在看机器人。**判定对象** 可以在“人脸、机器人、其他”和包含身体部位的判定之间切换。
+
+![实时 步骤 3：查看注视目标和事件](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-step3-zh.png)
+
+图像上按 EAGLE 的画法显示每个人的注视点和注视目标。表格显示每个人当前的注视目标，日志列出与其他程序从 `/events` 收到的相同的事件。在 **调试** 中，可以在有人看机器人时播放提示音。**保存设置** 会让下次启动时使用相同的设置。
 
 为了处理实时画面，服务器对 EAGLE 的处理做了以下精简：
 

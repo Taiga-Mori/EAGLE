@@ -435,10 +435,12 @@ class EAGLE:
             "peak_reserved_gb": round(torch.cuda.max_memory_reserved(index) / (1024**3), 2),
         }
         try:
+            # CUDA の番号は CUDA_VISIBLE_DEVICES や並び順で nvidia-smi の番号とずれるので、UUID で指定する。
+            gpu_id = f"GPU-{torch.cuda.get_device_properties(index).uuid}"
             result = subprocess.run(
                 [
                     "nvidia-smi",
-                    f"--id={index}",
+                    f"--id={gpu_id}",
                     "--query-gpu=name,utilization.gpu,memory.used,memory.total",
                     "--format=csv,noheader,nounits",
                 ],

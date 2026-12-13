@@ -36,7 +36,7 @@ EAGLE is an annotation assistance tool, not guaranteed ground truth. You must re
 
 ## GUI Example
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/GUI.png" alt="EAGLE GUI example" width="90%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-interface-en.png" alt="EAGLE GUI example" width="90%" />
 </p>
 
 ## Quick start
@@ -132,16 +132,30 @@ If first-run loading fails, check:
 - The current user can write to `~/.EAGLE/`
 
 ## App Workflow
-1. Launch the app with `python app.py`.
-2. Set `Input file`:
-   - macOS/Windows: click `Browse`.
-   - Linux/Docker: use `Container File Browser` or type a mounted path.
-3. Select one input image or video.
-4. Confirm the detected media type.
-5. Edit `Output folder name` if needed.
-6. Optionally open `Detailed Settings`.
-7. Click `Run Pipeline`.
-8. Review the output paths shown at the end.
+
+### 1. Choose the input and the output
+
+![Step 1: choose the input and the output](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step1-en.png)
+
+Type the path of an image or video on the machine running EAGLE, or pick it with **Browse**. A video shows a preview. The output folder is filled in from the input path without its extension; change it if needed. The device (an NVIDIA GPU, Apple silicon, or the CPU) is detected automatically.
+
+### 2. Adjust the settings if needed
+
+![Step 2: adjust the settings if needed](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step2-en.png)
+
+**Detailed settings** groups the settings by stage: video sampling, persons, objects, faces, gaze, and so on. The **?** next to each group explains its settings. The defaults work for most recordings; see [Main Settings](#main-settings).
+
+### 3. Run the pipeline
+
+![Step 3: run the pipeline](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step3-en.png)
+
+**Run pipeline** starts the analysis, and the progress bar shows the current stage. Each stage caches its result, so running again with changed settings reuses the stages whose settings did not change.
+
+### 4. Check the results
+
+![Step 4: check the results](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/eagle-step4-en.png)
+
+When the run ends, the page shows the time taken and the output files: the CSV files for persons, objects, faces and gaze, the annotation CSV for ELAN, and the annotated video. The summary below them gives the time spent in each stage and the number of persons. See [Output Files](#output-files).
 
 Output directory behavior:
 
@@ -439,7 +453,7 @@ To fine-tune GAZELLE on your own data:
 `eaglegaze-realtime` estimates gaze from a live camera one frame at a time. It sends who is looking at whom to another program, such as a dialogue system or a robot. A browser page shows the result and holds the settings. The server comes with the Python package only, not with the desktop app.
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/assets/realtime.png" alt="EAGLE realtime gaze server" width="90%" />
+  <img src="https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-interface-en.png" alt="EAGLE realtime gaze server" width="90%" />
 </p>
 
 ```bash
@@ -455,6 +469,20 @@ The server prints its URL (http://127.0.0.1:8770 by default). From the page you 
 - Drag on the image to mark the robot.
 
 Settings take effect at once. **Save** writes them to `~/.EAGLE/realtime_config.json`, or to the file given by `--config`. If a source is given by `--source` or in the config file, processing starts at once, and the page is still available for monitoring and changes. A video file plays at its real speed: frames that pass while one frame is being processed are skipped, as with a camera. For debugging, the page can play a soft chime while anyone looks at the robot. On a remote GPU server, forward the port with `ssh -N -L 8770:localhost:8770 user@gpu-server`.
+
+### Using the page
+
+![Realtime step 1: choose the source and start](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-step1-en.png)
+
+Choose the source, give the camera index, file path or URL, and press **Start**. A video file can be played in a loop. **Pause** stops processing without stopping the server.
+
+![Realtime step 2: mark the robot and choose the targets](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-step2-en.png)
+
+Drag on the image around the robot. Gaze inside this box counts as looking at the robot. **Targets** switches between faces, robot and other, and the same with body parts.
+
+![Realtime step 3: watch the targets and events](https://raw.githubusercontent.com/Taiga-Mori/EAGLE/main/docs/media/realtime-step3-en.png)
+
+The image shows each person's gaze point and target as EAGLE draws them. The table gives each person's current target, and the log lists the same events that other programs receive from `/events`. Under **Debug**, a chime can play while someone looks at the robot. **Save settings** keeps the settings for the next start.
 
 The server keeps EAGLE's processing light enough for a live stream:
 
