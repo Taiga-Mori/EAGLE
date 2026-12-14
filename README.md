@@ -52,7 +52,14 @@ eaglegaze
 
 ### Desktop app
 
-Ready-made apps for macOS (Apple Silicon) and Windows are available from [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases). Download the zip, unpack it, and open EAGLE. The apps are unsigned, so macOS or Windows may show a warning on first launch.
+Ready-made apps for macOS (Apple Silicon) and Windows are available from [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases). On macOS, download `EAGLE-macos-arm64.zip`, unpack it and open EAGLE. Windows has two builds:
+
+- `EAGLE-windows-x64-cpu.zip` runs on any PC, on the CPU.
+- `EAGLE-windows-x64-gpu.7z` uses an NVIDIA GPU through CUDA. It needs only an NVIDIA driver recent enough for CUDA 12.8 (version 570 or later). When it is too large for one file it comes in parts (`.7z.001`, `.7z.002`, …): download every part into one folder and extract `.7z.001` with [7-Zip](https://www.7-zip.org/), which joins them.
+
+On Windows, unpack the archive and run `EAGLE\EAGLE.exe`. Keep the unpacked `EAGLE` folder whole: `EAGLE.exe` needs the `_internal` folder next to it, which holds Python and every library. Move the whole folder wherever you like, and to start EAGLE from the desktop or the Start menu, make a shortcut to `EAGLE.exe` (right-click → Show more options → Create shortcut) instead of moving the exe on its own.
+
+The apps are unsigned, so macOS or Windows may show a warning on first launch.
 
 `python -m pip install "eaglegaze[desktop]"` adds `eaglegaze-app`, which opens EAGLE in its own window. To build an app with Python and its dependencies included, run `python -m pip install ".[desktop]" pyinstaller` and `python -m PyInstaller --noconfirm eagle.spec` from a source checkout on the target OS. GitHub Actions builds and self-tests both apps.
 

@@ -1,3 +1,9 @@
+# Build the EAGLE desktop app for macOS (Apple Silicon) and Windows (a CPU build and an NVIDIA GPU
+# build), check it with --self-test and keep the archives as artifacts.
+# The GPU build uses PyTorch's CUDA wheels, whose CUDA and cuDNN libraries ONNX Runtime also uses, so
+# their CUDA major version must match onnxruntime-gpu's (CUDA 12 for onnxruntime-gpu 1.23) and the
+# torch version must match requirements.txt. It is larger than GitHub's 2 GiB limit for one release
+# file, so it is packed as 7z and split into parts when needed.
 name: Build desktop apps
 on:
   workflow_call:
@@ -19,7 +25,10 @@ jobs:
           - os: macos-latest
             name: macos-arm64
           - os: windows-latest
-            name: windows-x64
+            name: windows-x64-cpu
+          - os: windows-latest
+            name: windows-x64-gpu
+            torch_index: https://download.pytorch.org/whl/cu128
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -27,6 +36,9 @@ jobs:
         with:
           python-version: '3.11'
       - run: python -m pip install --upgrade pip
+      - name: Install PyTorch with CUDA (GPU build)
+        if: matrix.torch_index
+        run: python -m pip install torch==2.10.0 torchvision==0.25.0 --index-url ${{ matrix.torch_index }}
       - run: python -m pip install '.[desktop]' pyinstaller
       - run: python -m pip check
       - run: python -m PyInstaller --noconfirm eagle.spec
@@ -45,8 +57,25 @@ jobs:
           $run = Start-Process -FilePath dist\EAGLE\EAGLE.exe -ArgumentList '--self-test', 'self-test.json' -Wait -PassThru
           Get-Content self-test.json
           if ($run.ExitCode -ne 0) { exit 1 }
-          7z a -tzip "EAGLE-${{ matrix.name }}.zip" .\dist\EAGLE
+          $name = "EAGLE-${{ matrix.name }}"
+          if ('${{ matrix.torch_index }}') {
+            # The runner has no GPU: check that the CUDA builds went in, not the CPU ones.
+            $checks = (Get-Content self-test.json | ConvertFrom-Json).checks
+            $torch = $checks.'torchvision operations'.detail
+            if ($torch -notmatch 'CUDA \d') { Write-Error "Not a CUDA build of PyTorch: $torch"; exit 1 }
+            $ort = $checks.onnxruntime.detail
+            if ($ort -notmatch 'CUDAExecutionProvider') { Write-Error "ONNX Runtime without CUDA: $ort"; exit 1 }
+            7z a -t7z -mx=7 "$name.7z" .\dist\EAGLE
+            if ((Get-Item "$name.7z").Length -gt 1900MB) {
+              Remove-Item "$name.7z"
+              7z a -t7z -mx=7 -v1900m "$name.7z" .\dist\EAGLE  # EAGLE-…-gpu.7z.001, .002, …
+            }
+          } else {
+            7z a -tzip "$name.zip" .\dist\EAGLE
+          }
+          Get-ChildItem "$name.*" | Format-Table Name, Length
       - uses: actions/upload-artifact@v4
         with:
           name: EAGLE-${{ matrix.name }}
-          path: EAGLE-${{ matrix.name }}.zip
+          path: EAGLE-${{ matrix.name }}.*
+          compression-level: 0  # already compressed

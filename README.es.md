@@ -51,7 +51,14 @@ eaglegaze
 
 ### Aplicación de escritorio
 
-Las aplicaciones preparadas para macOS (Apple Silicon) y Windows están disponibles en [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases). Descarga el zip, descomprímelo y abre EAGLE. Las aplicaciones no están firmadas, por lo que el sistema puede mostrar un aviso al abrirlas por primera vez.
+Las aplicaciones preparadas para macOS (Apple Silicon) y Windows están disponibles en [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases). En macOS, descarga `EAGLE-macos-arm64.zip`, descomprímelo y abre EAGLE. Para Windows hay dos versiones:
+
+- `EAGLE-windows-x64-cpu.zip` funciona en cualquier PC, con la CPU.
+- `EAGLE-windows-x64-gpu.7z` usa una GPU NVIDIA mediante CUDA. Solo necesita un controlador NVIDIA compatible con CUDA 12.8 (versión 570 o posterior). Cuando no cabe en un solo archivo se divide en partes (`.7z.001`, `.7z.002`, …): descarga todas las partes en la misma carpeta y extrae `.7z.001` con [7-Zip](https://www.7-zip.org/), que las une.
+
+En Windows, descomprime el archivo y ejecuta `EAGLE\EAGLE.exe`. Conserva entera la carpeta `EAGLE` descomprimida: `EAGLE.exe` necesita la carpeta `_internal` que está a su lado, con Python y todas las bibliotecas. Puedes mover la carpeta completa a donde quieras; para abrir EAGLE desde el escritorio o el menú Inicio, crea un acceso directo a `EAGLE.exe` (clic derecho → Mostrar más opciones → Crear acceso directo) en lugar de mover solo el exe.
+
+Las aplicaciones no están firmadas, por lo que el sistema puede mostrar un aviso al abrirlas por primera vez.
 
 `python -m pip install "eaglegaze[desktop]"` añade `eaglegaze-app`, que abre EAGLE en una ventana independiente. Para compilar una aplicación con Python y sus dependencias desde el código fuente, ejecuta `python -m pip install ".[desktop]" pyinstaller` y `python -m PyInstaller --noconfirm eagle.spec` en el sistema de destino. GitHub Actions compila y comprueba ambas aplicaciones.
 

@@ -28,6 +28,27 @@ def wait_for_server(url, timeout=120):
     return False
 
 
+def unblock_bundled_dlls():
+    """Remove the "downloaded from the internet" mark from the packaged app's .NET DLLs.
+
+    Windows copies the mark (the Zone.Identifier stream) of a downloaded zip onto every file
+    extracted from it, and .NET Framework then refuses to load those assemblies: pywebview
+    fails with "Failed to resolve Python.Runtime.Loader.Initialize". Only the app's own files
+    are touched; a file that cannot be changed is left as it is.
+    """
+    if sys.platform != 'win32' or not getattr(sys, 'frozen', False):
+        return
+    bundle = getattr(sys, '_MEIPASS', os.path.dirname(sys.executable))
+    for package in ('pythonnet', 'clr_loader', 'webview'):
+        for folder, _, names in os.walk(os.path.join(bundle, package)):
+            for name in names:
+                if name.lower().endswith('.dll'):
+                    try:
+                        os.remove(os.path.join(folder, name) + ':Zone.Identifier')
+                    except OSError:
+                        pass  # no mark, or no permission to change the file
+
+
 def self_test(report):
     """Check essential bundled resources and imports without opening a window."""
     checks = {}
@@ -42,7 +63,8 @@ def self_test(report):
         import torchvision
         kept = torchvision.ops.nms(torch.tensor([[0., 0., 10., 10.], [1., 1., 10., 10.]]),
                                    torch.tensor([.9, .8]), .5)
-        return f'{torch.__version__}, {torchvision.__version__}, NMS {kept.tolist()}'
+        cuda = f'CUDA {torch.version.cuda}' if torch.version.cuda else 'no CUDA'
+        return f'{torch.__version__} ({cuda}), {torchvision.__version__}, NMS {kept.tolist()}'
 
     def web_files():
         from .web import STATIC
@@ -72,7 +94,11 @@ def self_test(report):
     check('einops', lambda: __import__('einops').__version__)
     check('transformers', lambda: __import__('transformers').__version__)
     check('huggingface hub', lambda: __import__('huggingface_hub').__version__)
-    check('onnxruntime', lambda: __import__('onnxruntime').__version__)
+    def onnxruntime_providers():
+        import onnxruntime as ort
+        return f"{ort.__version__}: {', '.join(ort.get_available_providers())}"
+
+    check('onnxruntime', onnxruntime_providers)
     check('retinaface', lambda: __import__('eaglegaze._retinaface').__name__)
     check('timm', lambda: __import__('timm').__version__)
     check('model modules', lambda: __import__('eaglegaze.models').__name__)
@@ -97,6 +123,7 @@ def main():
         serve([argument for argument in sys.argv[1:] if argument != '--serve'] + ['--no-browser'])
         return
 
+    unblock_bundled_dlls()  # before pywebview loads .NET (Windows)
     import webview
     from .web import run
 

@@ -14,6 +14,21 @@ def _import_onnx():
     return onnx
 
 
+def _preload_onnxruntime_gpu():
+    """Load the CUDA and cuDNN libraries that come with PyTorch before ONNX Runtime needs them.
+
+    Without this, onnxruntime-gpu may not find cuDNN (for example in the packaged Windows app)
+    and quietly runs the face detector on the CPU."""
+    try:
+        import onnxruntime as ort
+
+        if "CUDAExecutionProvider" in ort.get_available_providers() and hasattr(ort, "preload_dlls"):
+            import torch  # noqa: F401  (its bundled CUDA libraries are the ones preloaded)
+            ort.preload_dlls()
+    except Exception:
+        pass
+
+
 class SCRFDFaceDetector:
     """SCRFD face detector (InsightFace ONNX export with box + keypoint heads)."""
 
@@ -24,6 +39,7 @@ class SCRFDFaceDetector:
         if device.startswith("cuda"):
             device_id = int(device.split(":", 1)[1]) if ":" in device else 0
             providers = [("CUDAExecutionProvider", {"device_id": device_id}), "CPUExecutionProvider"]
+            _preload_onnxruntime_gpu()
         options = ort.SessionOptions()
         options.log_severity_level = 3
         self.session = ort.InferenceSession(str(model_path), sess_options=options, providers=providers)

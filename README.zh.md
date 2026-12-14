@@ -51,7 +51,14 @@ eaglegaze
 
 ### 桌面应用
 
-macOS（Apple Silicon）和 Windows 的预构建应用可从 [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases) 获取。下载 zip、解压并打开 EAGLE。应用尚未签名，首次启动时系统可能显示警告。
+macOS（Apple Silicon）和 Windows 的预构建应用可从 [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases) 获取。macOS 请下载 `EAGLE-macos-arm64.zip`，解压后打开 EAGLE。Windows 有两个版本：
+
+- `EAGLE-windows-x64-cpu.zip` 使用 CPU 运行，任何电脑都能用。
+- `EAGLE-windows-x64-gpu.7z` 通过 CUDA 使用 NVIDIA GPU，只需要支持 CUDA 12.8 的 NVIDIA 驱动（570 或更高版本）。文件太大时会分卷（`.7z.001`、`.7z.002`……）：把所有分卷下载到同一文件夹，用 [7-Zip](https://www.7-zip.org/) 解压 `.7z.001` 即可合并。
+
+在 Windows 上解压后运行 `EAGLE\EAGLE.exe`。请完整保留解压出的 `EAGLE` 文件夹：`EAGLE.exe` 需要旁边的 `_internal` 文件夹（里面是 Python 和所有库）。可以把整个文件夹移到任意位置；想从桌面或开始菜单启动时，请创建 `EAGLE.exe` 的快捷方式（右键 → 显示更多选项 → 创建快捷方式），不要只移动 exe。
+
+应用尚未签名，首次启动时系统可能显示警告。
 
 `python -m pip install "eaglegaze[desktop]"` 会添加 `eaglegaze-app`，用于在独立窗口中打开 EAGLE。若要从源码构建包含 Python 和依赖项的应用，请在目标系统上运行 `python -m pip install ".[desktop]" pyinstaller` 和 `python -m PyInstaller --noconfirm eagle.spec`。GitHub Actions 会构建并自检两个平台的应用。
 

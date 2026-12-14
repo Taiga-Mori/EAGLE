@@ -51,7 +51,14 @@ eaglegaze
 
 ### デスクトップアプリ
 
-macOS（Apple Silicon）と Windows のビルド済みアプリは [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases) から入手できます。zip をダウンロードして展開し、EAGLE を起動してください。アプリは未署名のため、初回起動時に OS の警告が表示される場合があります。
+macOS（Apple Silicon）と Windows のビルド済みアプリは [GitHub Releases](https://github.com/Taiga-Mori/EAGLE/releases) から入手できます。macOS では `EAGLE-macos-arm64.zip` をダウンロードして展開し、EAGLE を開いてください。Windows 用は2種類あります。
+
+- `EAGLE-windows-x64-cpu.zip` は CPU で動き、どの PC でも使えます。
+- `EAGLE-windows-x64-gpu.7z` は CUDA で NVIDIA の GPU を使います。必要なのは CUDA 12.8 に対応した NVIDIA ドライバ（バージョン 570 以降）だけです。1ファイルに収まらないときは `.7z.001`、`.7z.002`… と分割しています。すべてを同じフォルダにダウンロードし、`.7z.001` を [7-Zip](https://www.7-zip.org/) で展開すると1つにまとまります。
+
+Windows では展開して `EAGLE\EAGLE.exe` を実行してください。展開した `EAGLE` フォルダは丸ごと使ってください。`EAGLE.exe` は、Python とライブラリが入った隣の `_internal` フォルダがないと起動しません。フォルダごとなら好きな場所に移せます。デスクトップやスタートメニューから起動したいときは、exe だけを移さずに `EAGLE.exe` のショートカット（右クリック → その他のオプションを確認 → ショートカットの作成）を置いてください。
+
+アプリは未署名のため、初回起動時に OS の警告が表示される場合があります。
 
 `python -m pip install "eaglegaze[desktop]"` で `eaglegaze-app` が追加され、ブラウザとは別のアプリ窓で開けます。Python と依存関係を含むアプリをソースから作る場合は、対象 OS 上で `python -m pip install ".[desktop]" pyinstaller` と `python -m PyInstaller --noconfirm eagle.spec` を実行します。GitHub Actions でも両 OS のアプリをビルドし、自己診断します。
 
