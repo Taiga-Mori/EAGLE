@@ -13,6 +13,7 @@
 - [English](https://github.com/Taiga-Mori/EAGLE/blob/main/README.md)
 - [日本語](https://github.com/Taiga-Mori/EAGLE/blob/main/README.ja.md)
 - [简体中文](https://github.com/Taiga-Mori/EAGLE/blob/main/README.zh.md)
+- [한국어](https://github.com/Taiga-Mori/EAGLE/blob/main/README.ko.md)
 - [Español](https://github.com/Taiga-Mori/EAGLE/blob/main/README.es.md)
 
 ## Overview
